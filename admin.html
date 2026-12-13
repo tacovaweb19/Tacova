@@ -2215,14 +2215,10 @@ function orderCardHtml(o){
     </button>
     ${(next||phone)?`<div class="ord-quick">${next?`<button type="button" class="ord-next" data-act="next" data-next="${next[0]}">${next[1]}</button>`:''}${phone?`<a class="ord-qbtn" href="tel:${escapeHtml(phone)}" aria-label="اتصال">📞</a>`:''}${wa?`<a class="ord-qbtn wa" target="_blank" rel="noopener" href="${wa}" aria-label="واتساب">💬</a>`:''}</div>`:''}
     <div class="ord-body" ${openOrders.has(o.firebaseKey)?'':'hidden'}>
-      ${orderItemsHtml(o)}
-      <div class="ord-row"><span class="lbl">الهاتف</span><span dir="ltr">${escapeHtml(phone||'غير متوفر')}</span>
-        ${phone?`<a class="ord-btn" href="tel:${escapeHtml(phone)}">اتصال</a>`:''}${wa?`<a class="ord-btn" target="_blank" rel="noopener" href="${wa}">واتساب</a>`:''}</div>
       <div class="ord-row"><span class="lbl">العنوان</span><span>${escapeHtml(address)}</span>
         <button type="button" class="ord-btn" data-act="copy" data-text="${escapeHtml(copyText)}">نسخ</button>
-        ${mc?`<a class="ord-btn" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${escapeHtml(mc[1])},${escapeHtml(mc[2])}">الخريطة</a><button type="button" class="ord-btn" data-lat="${escapeHtml(mc[1])}" data-lng="${escapeHtml(mc[2])}" data-code="${escapeHtml(code)}" onclick="showOrderQR(this)">QR</button>`:''}</div>
+        ${mc?`<button type="button" class="ord-btn" data-lat="${escapeHtml(mc[1])}" data-lng="${escapeHtml(mc[2])}" data-code="${escapeHtml(code)}" onclick="showOrderQR(this)">QR</button>`:''}</div>
       <div class="ord-foot">
-        <label class="lbl">الحالة <select class="ord-status" data-act="status">${Object.keys(ORDER_STATUS).map(k=>`<option value="${k}" ${k===st?'selected':''}>${ORDER_STATUS[k]}</option>`).join('')}</select></label>
         <button type="button" class="ord-btn danger" data-act="del">حذف</button>
       </div>
     </div>
