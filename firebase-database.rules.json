@@ -1,0 +1,57 @@
+{
+  "rules": {
+    "settings": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+    "menu": {
+      ".read": true,
+      ".write": "auth != null"
+    },
+    "adminMenu": {
+      ".read": "auth != null",
+      ".write": "auth != null"
+    },
+    "orders": {
+      ".read": "auth != null",
+      ".write": "auth != null",
+      "$id": {
+        ".write": "!data.exists() && newData.exists()",
+        ".validate": "data.exists() || (newData.hasChildren(['name','phone','address','items','total','status','timestamp']) && !root.child('settings/ordersPaused').val() && (((now + 3600000) % 86400000) >= 36000000 || ((now + 3600000) % 86400000) < 7200000))",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length > 1 && newData.val().length <= 120"
+        },
+        "phone": {
+          ".validate": "newData.isString() && newData.val().matches(/^0[5-7][0-9]{8}$/)"
+        },
+        "address": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 500"
+        },
+        "notes": {
+          ".validate": "newData.isString() && newData.val().length <= 600"
+        },
+        "cartItems": {
+          ".validate": "newData.isString() && newData.val().length <= 2000"
+        },
+        "items": {
+          ".validate": "newData.hasChildren() && newData.numChildren() <= 40"
+        },
+        "total": {
+          ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 200000"
+        },
+        "status": {
+          ".validate": "newData.isString() && (newData.val() == 'new' || (auth != null && (newData.val() == 'preparing' || newData.val() == 'delivering' || newData.val() == 'done' || newData.val() == 'cancelled')))"
+        },
+        "code": {
+          ".validate": "newData.isString() && newData.val().length <= 8"
+        },
+        "timestamp": {
+          ".validate": "data.exists() ? newData.val() == data.val() : newData.val() == now"
+        },
+        "$other": {
+          ".validate": "false"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TACOVA</title>
+<script>
+  // أي رابط غير موجود داخل مجلد الموقع يتحول إلى الصفحة الرئيسية مع الحفاظ على #القسم
+  (function () {
+    var p = location.pathname;
+    if (/\/TACOVA19\//i.test(p) && !/index\.html$/i.test(p)) {
+      location.replace('/TACOVA19/index.html' + location.hash);
+    }
+  })();
+</script>
+</head>
+<body style="font-family:sans-serif;padding:24px;text-align:center">
+<h2>الصفحة غير موجودة</h2>
+<p>الرابط المطلوب:</p>
+<p id="u" dir="ltr" style="word-break:break-all;background:#eee;padding:10px"></p>
+<p><a href="/TACOVA19/index.html">العودة للصفحة الرئيسية</a></p>
+<script>document.getElementById('u').textContent = location.href;</script>
+</body>
+</html>
