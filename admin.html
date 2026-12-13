@@ -2153,6 +2153,13 @@ function updateOrderBadges(){
   b.textContent=n;
 }
 
+var salesRevealUntil=0, salesTimer=null;
+function revealSales(){
+  salesRevealUntil=Date.now()+5000;
+  renderOrdersStats();
+  clearTimeout(salesTimer);
+  salesTimer=setTimeout(()=>{ salesRevealUntil=0; renderOrdersStats(); },5000);
+}
 function renderOrdersStats(){
   const el=document.getElementById('ordersStats'); if(!el) return;
   const today=workDay(Date.now());
@@ -2162,7 +2169,7 @@ function renderOrdersStats(){
   el.innerHTML=`
     <div class="ord-stat ${fresh?'hot':''}"><b>${fresh}</b><span>طلبات جديدة</span></div>
     <div class="ord-stat"><b>${todays.length}</b><span>طلبات اليوم</span></div>
-    <div class="ord-stat sales"><b>${escapeHtml(fmtDZ(revenue))}</b><span>مبيعات اليوم</span></div>`;
+    <div class="ord-stat sales" role="button" tabindex="0" title="اضغط لإظهار الرقم 5 ثوانٍ" style="cursor:pointer" onclick="revealSales()"><b dir="ltr">${Date.now()<salesRevealUntil?escapeHtml(fmtDZ(revenue)):'****'}</b><span>مبيعات اليوم</span></div>`;
   const st=document.getElementById('ordersState');
   if(st){
     let cls='', txt='مفتوح';
