@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>فحص تثبيت TACOVA</title>
+<meta name="theme-color" content="#005B56">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json">
+<style>
+  :root { --teal:#005B56; --cream:#FBF7EF; --card:#FFFCF6; --line:#E7DCCB; --ink:#1d2b2a; --muted:#6b7775; --ok:#1a7f4b; --bad:#b3261e; --warn:#b26a00; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--cream); color:var(--ink); font:16px/1.6 system-ui,-apple-system,"Segoe UI",Tahoma,Arial,sans-serif; }
+  header { background:var(--teal); color:#fff; padding:18px 16px; }
+  header h1 { margin:0; font-size:1.2rem; }
+  header p { margin:4px 0 0; opacity:.85; font-size:.9rem; }
+  main { max-width:680px; margin:0 auto; padding:14px 16px 40px; }
+  #summary { border-radius:16px; padding:14px 16px; margin:4px 0 14px; font-weight:800; background:#fff; border:1px solid var(--line); }
+  #summary.good { border-color:var(--ok); color:var(--ok); }
+  #summary.bad { border-color:var(--bad); color:var(--bad); }
+  .row { display:flex; gap:12px; align-items:flex-start; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; margin-bottom:10px; }
+  .ico { flex:0 0 28px; font-size:1.35rem; line-height:1.3; text-align:center; }
+  .t { font-weight:800; }
+  .d { color:var(--muted); font-size:.85rem; word-break:break-all; direction:ltr; text-align:start; unicode-bidi:plaintext; }
+  .row.ok .t { color:var(--ok); } .row.bad .t { color:var(--bad); } .row.warn .t { color:var(--warn); }
+  .row.bad { border-color:#e8b4b0; background:#fff7f6; }
+  button { font:inherit; font-weight:800; border:0; border-radius:999px; background:var(--teal); color:#fff; padding:12px 24px; margin-top:8px; }
+  #installBox { display:none; background:#fff; border:2px solid var(--ok); border-radius:16px; padding:14px 16px; margin:0 0 14px; }
+  small { color:var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1>فحص تثبيت التطبيق · TACOVA</h1>
+  <p>يتحقق من الملفات المنشورة فعلاً على موقعك</p>
+</header>
+<main>
+  <div id="summary">جارٍ الفحص…</div>
+  <div id="installBox">
+    <div class="t" style="color:var(--ok)">✅ Chrome يعتبر الموقع قابلاً للتثبيت</div>
+    <button id="installBtn" type="button">ثبّت التطبيق الآن</button>
+  </div>
+  <div id="out"></div>
+  <p><small>افتح هذه الصفحة من رابط الموقع نفسه (https) وليس من ملف في الهاتف. أرسل لي لقطة شاشة للنتيجة إن بقيت مشكلة.</small></p>
+</main>
+<script>
+(function () {
+  var out = document.getElementById('out'), problems = 0, warns = 0;
+  var PAGE = new URLSearchParams(location.search).get('page') || 'indexpro.html';
+  var deferred = null;
+
+  function row(state, title, detail) {
+    if (state === 'bad') problems++; if (state === 'warn') warns++;
+    var el = document.createElement('div'); el.className = 'row ' + state;
+    var icon = state === 'ok' ? '✅' : state === 'bad' ? '❌' : '⚠️';
+    el.innerHTML = '<div class="ico">' + icon + '</div><div><div class="t"></div><div class="d"></div></div>';
+    el.querySelector('.t').textContent = title;
+    el.querySelector('.d').textContent = detail || '';
+    out.appendChild(el);
+  }
+  function get(url) { return fetch(url, { cache: 'no-store' }); }
+  function loadImg(url) {
+    return new Promise(function (res) {
+      var i = new Image(); i.onload = function () { res(i); }; i.onerror = function () { res(null); }; i.src = url + (url.indexOf('?') > -1 ? '&' : '?') + 'v=' + Date.now();
+    });
+  }
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); deferred = e;
+    document.getElementById('installBox').style.display = 'block';
+  });
+  document.getElementById('installBtn').addEventListener('click', function () {
+    if (deferred) { deferred.prompt(); }
+  });
+
+  async function main() {
+    // 1) secure context
+    row(location.protocol === 'https:' || location.hostname === 'localhost' ? 'ok' : 'bad',
+        'الموقع يعمل عبر HTTPS', location.href);
+    if (location.protocol === 'file:' || location.protocol === 'content:') {
+      row('bad', 'الصفحة مفتوحة من ملف داخل الهاتف', 'الملفات المحلية لا يمكن تثبيتها. افتح رابط github.io.');
+    }
+    if (window.matchMedia('(display-mode: standalone)').matches) {
+      row('warn', 'أنت داخل التطبيق المثبّت أصلاً', 'افتح الرابط من Chrome العادي لإجراء الفحص.');
+    }
+
+    // 2) the real page
+    var manifestHref = 'manifest.json', pageUrl = new URL(PAGE, location.href).href;
+    try {
+      var r = await get(PAGE);
+      if (!r.ok) { row('bad', 'الصفحة ' + PAGE + ' غير موجودة', 'HTTP ' + r.status + ' — ' + pageUrl); }
+      else {
+        row('ok', 'الصفحة ' + PAGE + ' موجودة', pageUrl);
+        var html = await r.text();
+        var m = html.match(/<link[^>]+rel=["']manifest["'][^>]*>/i);
+        if (m) {
+          var h = m[0].match(/href=["']([^"']+)["']/i);
+          if (h) manifestHref = h[1];
+          row('ok', 'الصفحة فيها رابط manifest', m[0]);
+        } else {
+          row('bad', 'الصفحة ' + PAGE + ' لا تحتوي رابط manifest', 'النسخة المنشورة قديمة: ارفع النسخة المعدّلة من الصفحة (التي فيها <link rel="manifest">).');
+        }
+        var sw = /serviceWorker\s*\.\s*register\s*\(\s*['"]([^'"]+)['"]/.exec(html);
+        row(sw ? 'ok' : 'warn', sw ? 'الصفحة تسجّل الـ service worker' : 'الصفحة لا تسجّل service worker',
+            sw ? 'register("' + sw[1] + '")' : 'ليس شرطاً للتثبيت من القائمة، لكن يُفضّل وجوده.');
+      }
+    } catch (e) { row('bad', 'تعذّر فتح الصفحة ' + PAGE, String(e)); }
+
+    // 3) manifest file
+    var manifestUrl = new URL(manifestHref, pageUrl).href, mf = null;
+    try {
+      var mr = await get(manifestUrl);
+      if (!mr.ok) { row('bad', 'ملف manifest.json غير موجود', 'HTTP ' + mr.status + ' — ' + manifestUrl + ' — ارفعه في نفس مجلد الصفحة.'); }
+      else {
+        try { mf = JSON.parse(await mr.text()); row('ok', 'ملف manifest.json موجود وصحيح', manifestUrl); }
+        catch (e) { row('bad', 'ملف manifest.json فيه خطأ في الصياغة', String(e)); }
+      }
+    } catch (e) { row('bad', 'تعذّر تحميل manifest.json', String(e)); }
+
+    if (mf) {
+      row(mf.name || mf.short_name ? 'ok' : 'bad', 'اسم التطبيق', (mf.name || '') + ' / ' + (mf.short_name || ''));
+      row(['standalone', 'fullscreen', 'minimal-ui'].indexOf(mf.display) > -1 ? 'ok' : 'bad', 'نمط العرض (display)', String(mf.display));
+      var su = new URL(mf.start_url || '.', manifestUrl).href;
+      try {
+        var sr = await get(su);
+        row(sr.ok ? 'ok' : 'bad', 'صفحة البداية (start_url) تفتح', 'HTTP ' + sr.status + ' — ' + su);
+      } catch (e) { row('bad', 'صفحة البداية لا تفتح', su); }
+
+      var icons = mf.icons || [], has192 = false, has512 = false;
+      for (var k = 0; k < icons.length; k++) {
+        var ic = icons[k], iu = new URL(ic.src, manifestUrl).href, im = await loadImg(iu);
+        var want = parseInt((ic.sizes || '0').split('x')[0], 10);
+        if (!im) { row('bad', 'الأيقونة ' + ic.src + ' لا تُحمَّل', iu + ' — ارفعها في نفس المجلد.'); continue; }
+        var good = im.naturalWidth === want && im.naturalHeight === want;
+        row(good ? 'ok' : 'bad', 'الأيقونة ' + ic.src + (ic.purpose ? ' (' + ic.purpose + ')' : ''), im.naturalWidth + '×' + im.naturalHeight + (good ? '' : ' — المقاس المعلن ' + ic.sizes));
+        if (good && want >= 192) has192 = true; if (good && want >= 512) has512 = true;
+      }
+      if (!icons.length) row('bad', 'لا توجد أيقونات في manifest', '');
+      else if (!has192 || !has512) row('bad', 'يلزم أيقونتا PNG بمقاس 192 و512', '');
+    }
+
+    // 4) service worker file + registration
+    try {
+      var swr = await get(new URL('sw.js', manifestUrl).href);
+      if (!swr.ok) row('warn', 'ملف sw.js غير موجود', 'HTTP ' + swr.status + ' — ليس شرطاً للتثبيت من القائمة لكنه يُفضّل.');
+      else {
+        row('ok', 'ملف sw.js موجود', new URL('sw.js', manifestUrl).href);
+        if ('serviceWorker' in navigator) {
+          try { var reg = await navigator.serviceWorker.register('sw.js'); row('ok', 'تسجيل الـ service worker نجح', 'النطاق: ' + reg.scope); }
+          catch (e) { row('bad', 'فشل تسجيل الـ service worker', String(e)); }
+        }
+      }
+    } catch (e) { row('warn', 'تعذّر فحص sw.js', String(e)); }
+
+    // 5) Chrome's own verdict
+    await new Promise(function (r) { setTimeout(r, 4000); });
+    if (deferred) row('ok', 'Chrome أعطى إشارة «قابل للتثبيت»', 'اضغط زر التثبيت في أعلى الصفحة.');
+    else row(problems ? 'bad' : 'warn', 'Chrome لم يعطِ إشارة «قابل للتثبيت»',
+             problems ? 'أصلح البنود ❌ أعلاه ثم أعد تحميل الصفحة.' : 'قد يكون التطبيق مثبّتاً أصلاً، أو أن Chrome يحتفظ بنتيجة قديمة: امسح بيانات الموقع من إعدادات Chrome وأعد الفحص.');
+
+    var s = document.getElementById('summary');
+    if (!problems && deferred) { s.className = 'good'; s.textContent = '✅ كل شيء سليم — يمكنك تثبيت التطبيق'; }
+    else if (!problems) { s.className = ''; s.textContent = 'الملفات سليمة، لكن Chrome لم يؤكّد التثبيت بعد (راجع آخر بند)'; }
+    else { s.className = 'bad'; s.textContent = '❌ وُجدت ' + problems + ' مشكلة — راجع البنود الحمراء'; }
+  }
+  main();
+})();
+</script>
+</body>
+</html>
