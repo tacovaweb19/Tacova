@@ -1633,19 +1633,19 @@ html.drawer-lock, html.drawer-lock body{overflow:hidden!important}
 .sze-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .sze-head h3{margin:0;font-size:17px;font-weight:900}
 .sze-x{width:34px;height:34px;border:0;border-radius:50%;background:rgba(0,0,0,.06);color:inherit;font-size:22px;line-height:1;cursor:pointer}
-.sze-rows{display:grid;gap:8px;overflow-y:auto;min-height:0;padding:2px}
-.sze-row{display:flex;gap:8px;align-items:center}
-.sze-row input{min-width:0;box-sizing:border-box;height:46px;padding:0 12px;border-radius:12px;border:1.5px solid rgba(0,0,0,.14);background:#f8faf8;color:#1A1A1A;font-family:inherit;font-size:16px;font-weight:700;outline:none}
+.sze-rows{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;overflow-x:hidden;overflow-y:auto;min-height:0;padding:4px 2px}
+.sze-row{display:flex;gap:8px;align-items:center;justify-content:center}
+.sze-row input{min-width:0;box-sizing:border-box;height:46px;padding:0 8px;text-align:center;border-radius:12px;border:1.5px solid rgba(0,0,0,.14);background:#f8faf8;color:#1A1A1A;font-family:inherit;font-size:16px;font-weight:700;outline:none}
 .sze-row input:focus{border-color:var(--accent-light,#087568);box-shadow:0 0 0 3px rgba(8,117,104,.14)}
 .sze-row input.err{border-color:#dc2626;background:#fff5f5}
-.sze-n{flex:1 1 0}
-.sze-p{flex:1.3 1 0}
+.sze-n{flex:0 1 92px}
+.sze-p{flex:0 1 112px}
+.sze-row input::placeholder{font-size:13px;font-weight:600}
 .sze-d{flex:0 0 auto;width:42px;height:46px;border:0;border-radius:12px;background:rgba(220,38,38,.1);color:#dc2626;font-size:22px;line-height:1;cursor:pointer}
 .sze-empty{padding:14px;border-radius:12px;background:#f3f6f4;color:#6b7a76;font-size:13.5px;font-weight:700;text-align:center}
 .sze-err{padding:9px 12px;border-radius:10px;background:#fff1f1;border:1px solid rgba(220,38,38,.35);color:#b91c1c;font-size:13px;font-weight:800}
 .sze-tools{display:flex;gap:8px;flex-wrap:wrap}
 .sze-add{flex:1 1 auto;padding:12px 14px;border-radius:12px;border:1.5px dashed var(--accent-light,#087568);background:rgba(8,117,104,.07);color:var(--accent-deep,#064E49);font-family:inherit;font-size:14px;font-weight:800;cursor:pointer}
-.sze-chip{padding:12px 14px;border-radius:12px;border:1px solid rgba(0,0,0,.14);background:#fff;color:#555;font-family:inherit;font-size:13px;font-weight:800;direction:ltr;cursor:pointer}
 .sze-foot{display:flex;gap:10px}
 .sze-foot .btn-primary{flex:1}
 </style>
@@ -3165,12 +3165,6 @@ function szeAdd(l,p,focus){
   const row=box.lastElementChild; szeSyncEmpty();
   if(focus){ row.querySelector('.sze-n').focus(); row.scrollIntoView({block:'nearest'}); }
 }
-function szePreset(){
-  const ov=document.getElementById('szEditor'); if(!ov) return;
-  const have=new Set([...ov.querySelectorAll('.sze-n')].map(i=>i.value.trim().toUpperCase()));
-  ['L','XL','XXL'].forEach(l=>{ if(!have.has(l)) szeAdd(l,'',false); });
-  const first=[...ov.querySelectorAll('.sze-p')].find(i=>!i.value.trim()); if(first) first.focus();
-}
 function szeError(msg){
   const e=document.getElementById('szeErr'); if(!e) return;
   e.textContent=msg||''; e.hidden=!msg;
@@ -3209,7 +3203,7 @@ function openSizesEditor(){
     <div class="sze-rows">${szState.list.map(z=>szeRowHTML(z.label,z.price)).join('')}</div>
     <div class="sze-empty" ${szState.list.length?'hidden':''}>لا توجد أحجام. اضغط «إضافة حجم».</div>
     <div class="sze-err" id="szeErr" role="alert" hidden></div>
-    <div class="sze-tools"><button type="button" class="sze-add" data-act="add">+ إضافة حجم</button><button type="button" class="sze-chip" data-act="preset">L · XL · XXL</button></div>
+    <div class="sze-tools"><button type="button" class="sze-add" data-act="add">+ إضافة حجم</button></div>
     <div class="sze-foot"><button type="button" class="btn-primary" data-act="save">حفظ</button><button type="button" class="btn-cancel" data-act="close">إلغاء</button></div>
   </div>`;
   ov.addEventListener('click',e=>{
@@ -3218,7 +3212,6 @@ function openSizesEditor(){
     const act=b.dataset.act;
     if(act==='close') closeSizesEditor();
     else if(act==='add'){ szeError(''); szeAdd('','',true); }
-    else if(act==='preset'){ szeError(''); szePreset(); }
     else if(act==='del'){ b.closest('.sze-row').remove(); szeSyncEmpty(); szeError(''); }
     else if(act==='save') szeSave();
   });
