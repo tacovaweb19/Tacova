@@ -291,7 +291,8 @@ body.light-mode .admin-drawer {
 .admin-drawer.open .admin-drawer-item { opacity:1; transform:translateX(0); }
 .admin-drawer.open .admin-drawer-item:nth-of-type(1) { transition-delay:.1s; }
 .admin-drawer.open .admin-drawer-item:nth-of-type(2) { transition-delay:.18s; }
-.admin-drawer.open .admin-drawer-item:nth-of-type(3) { transition-delay:.34s; }
+.admin-drawer.open .admin-drawer-item:nth-of-type(3) { transition-delay:.26s; }
+.admin-drawer.open .admin-drawer-item:nth-of-type(4) { transition-delay:.34s; }
 .admin-drawer-item::before { display:none; }
 
 .admin-drawer-item svg {
@@ -1585,6 +1586,22 @@ body.light-mode .confirm-overlay .confirm-box,.confirm-overlay .confirm-box{
   .mn-ph-actions{width:auto!important}
   .mn-panel-head .icon-btn{width:38px!important;height:38px!important}
 }
+
+/* ===== اختيار صوت الإشعارات ===== */
+.ns-list{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.ns-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:14px;cursor:pointer;
+  border:1.5px solid rgba(8,117,104,.22);background:rgba(8,117,104,.04);color:var(--text-light);
+  font-family:'SF Pro Arabic','Cairo',sans-serif;font-size:15px;font-weight:800;text-align:right;transition:all .2s ease}
+.ns-row:hover{border-color:var(--tc-teal);background:rgba(8,117,104,.09)}
+.ns-row.sel{border-color:var(--tc-teal);background:rgba(8,117,104,.16);box-shadow:0 0 0 3px rgba(8,117,104,.10)}
+.ns-dot{width:18px;height:18px;border-radius:50%;border:2px solid var(--tc-teal);flex:none;position:relative}
+.ns-row.sel .ns-dot::after{content:'';position:absolute;inset:3px;border-radius:50%;background:var(--tc-teal)}
+.ns-name{flex:1}
+.ns-play{width:18px;height:18px;flex:none;stroke:var(--tc-teal);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;opacity:.8}
+.ns-vol{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;border:1.5px solid rgba(8,117,104,.22);color:var(--text-light);font-weight:800;font-size:14px}
+.ns-vol input[type=range]{flex:1;accent-color:var(--tc-teal);height:28px;cursor:pointer}
+.ns-vol span.pct{min-width:42px;text-align:left;direction:ltr;font-variant-numeric:tabular-nums}
+.ns-note{margin-top:10px;font-size:12px;color:var(--text-muted);font-weight:600;line-height:1.7}
 </style>
 
 </head>
@@ -1662,6 +1679,11 @@ body.light-mode .confirm-overlay .confirm-box,.confirm-overlay .confirm-box{
         سجل الطلبيات
       </button>
 
+
+      <button class="admin-drawer-item" onclick="openNotifSoundModal(); closeAdminDrawer();">
+        <svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        صوت الإشعارات
+      </button>
 
       <button class="admin-drawer-item" onclick="openCredentialsModal(); closeAdminDrawer();">
         <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
@@ -2100,14 +2122,34 @@ function fmtDZ(v){ const n=Number(String(v).replace(/[^\d.-]/g,'')); return isFi
 function fmtTime(ts){ if(!ts) return ''; try{ return new Date(Number(ts)).toLocaleString('fr-FR',{timeZone:'Africa/Algiers',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
 function dayKey(ts){ try{ return new Date(Number(ts)).toLocaleDateString('en-CA',{timeZone:'Africa/Algiers'}); }catch(e){ return ''; } }
 
-function beep(){
+/* ===== أصوات الإشعارات (تُحفظ لكل جهاز) ===== */
+const NOTIF_SOUNDS=[
+  {id:'classic',name:'كلاسيكي',notes:[[880,0,.17],[1175,.2,.17],[880,.4,.17]],type:'sine'},
+  {id:'bell',   name:'جرس',    notes:[[1318,0,.9],[2637,0,.5]],type:'triangle'},
+  {id:'chime',  name:'نغمة صاعدة',notes:[[523,0,.18],[659,.16,.18],[784,.32,.18],[1047,.48,.35]],type:'sine'},
+  {id:'digital',name:'رقمي',   notes:[[988,0,.09],[1319,.13,.09],[988,.26,.09],[1319,.39,.09]],type:'square'},
+  {id:'alarm',  name:'منبّه (للمطبخ الصاخب)',notes:[[660,0,.2],[880,.22,.2],[660,.44,.2],[880,.66,.2],[660,.88,.2],[880,1.1,.2]],type:'sawtooth'},
+  {id:'mute',   name:'بدون صوت',notes:[],type:'sine'}
+];
+function getNotifPrefs(){
+  let p={id:'classic',vol:0.7};
+  try{ const r=JSON.parse(localStorage.getItem('tacova_notif_sound')||'null');
+    if(r && NOTIF_SOUNDS.some(x=>x.id===r.id)) p.id=r.id;
+    if(r && isFinite(r.vol)) p.vol=Math.min(1,Math.max(0.05,Number(r.vol)));
+  }catch(e){}
+  return p;
+}
+function playNotifSound(id,vol){
   try{
+    const snd=NOTIF_SOUNDS.find(x=>x.id===id)||NOTIF_SOUNDS[0]; if(!snd.notes.length) return;
     const C=window.AudioContext||window.webkitAudioContext; if(!C) return;
     ordersAudioCtx=ordersAudioCtx||new C(); const c=ordersAudioCtx; if(c.state==='suspended') c.resume();
-    [880,1175,880].forEach((f,i)=>{ const o=c.createOscillator(), g=c.createGain(); o.frequency.value=f; o.connect(g); g.connect(c.destination);
-      const t=c.currentTime+i*0.2; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.3,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+0.17); o.start(t); o.stop(t+0.18); });
+    const peak=Math.max(0.02,Math.min(1,vol))*(snd.type==='sine'||snd.type==='triangle'?0.45:0.22);
+    snd.notes.forEach(([f,at,dur])=>{ const o=c.createOscillator(), g=c.createGain(); o.type=snd.type; o.frequency.value=f; o.connect(g); g.connect(c.destination);
+      const t=c.currentTime+at; g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(peak,t+0.02); g.gain.exponentialRampToValueAtTime(0.0001,t+dur); o.start(t); o.stop(t+dur+0.02); });
   }catch(e){}
 }
+function beep(){ const p=getNotifPrefs(); playNotifSound(p.id,p.vol); }
 document.addEventListener('click',()=>{ try{ if(ordersAudioCtx && ordersAudioCtx.state==='suspended') ordersAudioCtx.resume(); }catch(e){} },{once:true});
 
 function loadSettings(){
@@ -2939,6 +2981,7 @@ document.addEventListener('keydown',e=>{
 const ICON_SEC =`<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>`;
 const ICON_DISH=`<svg viewBox="0 0 24 24"><path d="M18 8h1a4 4 0 0 1 0 8h-1"/><path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"/><line x1="6" y1="1" x2="6" y2="4"/><line x1="10" y1="1" x2="10" y2="4"/><line x1="14" y1="1" x2="14" y2="4"/></svg>`;
 const ICON_EDIT=`<svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
+const ICON_SOUND=`<svg viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>`;
 const ICON_LOCK=`<svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`;
 
 function openSectionModal(){
@@ -2968,6 +3011,26 @@ function openEditDishModal(secId,dishId){
   openModal('تعديل الطبق',ICON_EDIT,dishForm(dish),'editDish');
 }
 
+let nsDraft=null;
+function openNotifSoundModal(){
+  nsDraft=getNotifPrefs();
+  const rows=NOTIF_SOUNDS.map(x=>`<button type="button" class="ns-row${x.id===nsDraft.id?' sel':''}" data-id="${x.id}" onclick="pickNotifSound('${x.id}')"><span class="ns-dot"></span><span class="ns-name">${x.name}</span>${x.id==='mute'?'':'<svg class="ns-play" viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"/></svg>'}</button>`).join('');
+  openModal('صوت الإشعارات',ICON_SOUND,
+    `<div class="ns-list">${rows}</div>
+     <div class="ns-vol"><span>مستوى الصوت</span><input type="range" id="nsVol" min="5" max="100" value="${Math.round(nsDraft.vol*100)}" oninput="nsVolChange(this.value)" onchange="playNotifSound(nsDraft.id,nsDraft.vol)"><span class="pct" id="nsVolPct">${Math.round(nsDraft.vol*100)}%</span></div>
+     <div class="ns-note">اضغط على أي صوت لسماعه. يُحفظ الاختيار على هذا الجهاز فقط، لذا يمكن لكل جهاز (هاتف / حاسوب المطبخ) أن يكون له صوته الخاص.</div>`,
+    'notifSound');
+}
+function pickNotifSound(id){
+  nsDraft.id=id;
+  document.querySelectorAll('.ns-row').forEach(r=>r.classList.toggle('sel',r.dataset.id===id));
+  playNotifSound(id,nsDraft.vol);
+}
+function nsVolChange(v){ nsDraft.vol=Number(v)/100; document.getElementById('nsVolPct').textContent=v+'%'; }
+function saveNotifSound(){
+  try{ localStorage.setItem('tacova_notif_sound',JSON.stringify({id:nsDraft.id,vol:nsDraft.vol})); showToast('تم حفظ صوت الإشعارات','success'); }
+  catch(e){ showToast('تعذر حفظ الإعداد في هذا المتصفح','error'); }
+}
 function openCredentialsModal(){
   openModal('تغيير كلمة المرور',ICON_LOCK,
     `<div class="modal-field"><label>كلمة المرور الجديدة (8 أحرف على الأقل)</label><input type="password" id="f_newPass" autocomplete="new-password" placeholder="أدخل كلمة المرور الجديدة"></div>
@@ -3000,6 +3063,7 @@ function dishForm(d={}){
 }
 
 function handleSave(){
+  if(currentModal==='notifSound'){ saveNotifSound(); closeModal(); return; }
   if(currentModal==='addSection'){
     const name=document.getElementById('f_secName').value.trim();
     const emoji=document.getElementById('f_secEmoji').value.trim()||'🍽️';
