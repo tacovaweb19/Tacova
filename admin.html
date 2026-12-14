@@ -1602,6 +1602,11 @@ body.light-mode .confirm-overlay .confirm-box,.confirm-overlay .confirm-box{
 .ns-vol input[type=range]{flex:1;accent-color:var(--tc-teal);height:28px;cursor:pointer}
 .ns-vol span.pct{min-width:42px;text-align:left;direction:ltr;font-variant-numeric:tabular-nums}
 .ns-note{margin-top:10px;font-size:12px;color:var(--text-muted);font-weight:600;line-height:1.7}
+
+/* ===== قفل تمرير الصفحة عند فتح القائمة الجانبية ===== */
+html.drawer-lock, html.drawer-lock body{overflow:hidden!important}
+.admin-drawer{overscroll-behavior:contain;-webkit-overflow-scrolling:touch;height:100vh;height:100dvh;justify-content:safe center}
+.admin-drawer-backdrop{touch-action:none;overscroll-behavior:contain}
 </style>
 
 </head>
@@ -1964,6 +1969,7 @@ function toggleAdminDrawer(){
   const isOpen = drawer.classList.toggle('open');
   backdrop.classList.toggle('open', isOpen);
   btn.classList.toggle('active', isOpen);
+  document.documentElement.classList.toggle('drawer-lock', isOpen);
 }
 
 function closeAdminDrawer(){
@@ -1974,6 +1980,7 @@ function closeAdminDrawer(){
   drawer.classList.remove('open');
   backdrop.classList.remove('open');
   btn.classList.remove('active');
+  document.documentElement.classList.remove('drawer-lock');
 }
 
 function showAdminPage(page){
@@ -2961,6 +2968,7 @@ function closeModal(){
     document.documentElement.classList.remove('modal-lock');
   },200);
 }
+document.getElementById('adminDrawerBackdrop').addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 document.getElementById('modalOverlay').addEventListener('click',e=>{
   if(e.target===document.getElementById('modalOverlay'))closeModal();
 });
@@ -3047,7 +3055,7 @@ function dishForm(d={}){
     <div class="modal-field">
       <label>صورة الطبق</label>
       <div class="image-editor" id="dishImageEditorBox">
-        <input class="image-file-input" type="file" id="f_imageFile" accept="image/*">
+        <input class="image-file-input" type="file" id="f_imageFile" accept="image/jpeg,image/png,image/webp,image/gif">
         <div class="image-crop-stage" id="dishImageStage" aria-label="صورة الطبق">
           <canvas id="dishImageCanvas" width="320" height="320"></canvas>
           <div class="image-empty-state" id="imageEmptyState">
