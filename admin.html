@@ -1610,17 +1610,44 @@ html.drawer-lock, html.drawer-lock body{overflow:hidden!important}
 </style>
 
 <style id="sizesCss">
-.sz-list{display:grid;gap:8px;margin-bottom:8px}
-#modalOverlay .sz-row{display:flex;gap:8px;align-items:center}
-#modalOverlay .sz-row input{width:auto !important;min-width:0;margin:0}
-#modalOverlay .sz-row .sz-l{flex:1 1 0}
-#modalOverlay .sz-row .sz-p{flex:1.3 1 0}
-.sz-x{flex:0 0 auto;width:38px;height:38px;border:0;border-radius:10px;background:rgba(220,38,38,.1);color:#dc2626;font-size:20px;line-height:1;cursor:pointer}
-.sz-actions{display:flex;gap:8px;flex-wrap:wrap}
-.sz-btn{padding:8px 14px;border-radius:10px;border:1px dashed rgba(0,91,86,.45);background:rgba(0,91,86,.06);color:#005B56;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer}
-.sz-note{margin-top:7px;font-size:11.5px;color:#7a8a86;font-weight:600;line-height:1.5}
+.sz-field [hidden]{display:none !important}
+.sz-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.sz-top label{margin:0 !important}
+.sz-sw{display:flex;align-items:center;gap:10px}
+.sz-st{font-size:12.5px;font-weight:800;color:#6b7a76}
+.sz-switch{position:relative;flex:0 0 auto;width:50px;height:28px;padding:0;border:0;border-radius:999px;background:#c9d3cf;cursor:pointer;transition:background .2s ease;-webkit-tap-highlight-color:transparent}
+.sz-switch i{position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.28);transition:inset-inline-start .2s ease}
+.sz-switch.on{background:var(--accent-light,#087568)}
+.sz-switch.on i{inset-inline-start:25px}
+.sz-body{display:grid;gap:10px}
+.sz-edit{width:100%;padding:12px 14px;border-radius:12px;border:1.5px dashed var(--accent-light,#087568);background:rgba(8,117,104,.07);color:var(--accent-deep,#064E49);font-family:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.sz-sum{display:flex;gap:6px;flex-wrap:wrap}
+.sz-sum span{padding:4px 10px;border-radius:999px;background:rgba(8,117,104,.1);color:var(--accent-deep,#064E49);font-size:12.5px;font-weight:800}
+.sz-sum .sz-empty{background:none;padding:0;color:#7a8a86;font-weight:600}
 .mn-dish-sizes{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;direction:ltr;justify-content:flex-end}
 .mn-dish-sizes span{padding:2px 8px;border-radius:999px;background:rgba(0,91,86,.08);color:#005B56;font-size:11.5px;font-weight:800}
+.sze-overlay{position:fixed;inset:0;z-index:600;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(0,0,0,.5);backdrop-filter:blur(4px);opacity:0;transition:opacity .18s ease}
+.sze-overlay.show{opacity:1}
+.sze-sheet{width:100%;max-width:440px;max-height:88vh;display:flex;flex-direction:column;gap:12px;box-sizing:border-box;padding:18px;border-radius:22px;background:#fff;color:#1A1A1A;box-shadow:0 24px 60px rgba(0,0,0,.35);transform:translateY(14px) scale(.98);transition:transform .2s ease}
+.sze-overlay.show .sze-sheet{transform:none}
+.sze-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sze-head h3{margin:0;font-size:17px;font-weight:900}
+.sze-x{width:34px;height:34px;border:0;border-radius:50%;background:rgba(0,0,0,.06);color:inherit;font-size:22px;line-height:1;cursor:pointer}
+.sze-rows{display:grid;gap:8px;overflow-y:auto;min-height:0;padding:2px}
+.sze-row{display:flex;gap:8px;align-items:center}
+.sze-row input{min-width:0;box-sizing:border-box;height:46px;padding:0 12px;border-radius:12px;border:1.5px solid rgba(0,0,0,.14);background:#f8faf8;color:#1A1A1A;font-family:inherit;font-size:16px;font-weight:700;outline:none}
+.sze-row input:focus{border-color:var(--accent-light,#087568);box-shadow:0 0 0 3px rgba(8,117,104,.14)}
+.sze-row input.err{border-color:#dc2626;background:#fff5f5}
+.sze-n{flex:1 1 0}
+.sze-p{flex:1.3 1 0}
+.sze-d{flex:0 0 auto;width:42px;height:46px;border:0;border-radius:12px;background:rgba(220,38,38,.1);color:#dc2626;font-size:22px;line-height:1;cursor:pointer}
+.sze-empty{padding:14px;border-radius:12px;background:#f3f6f4;color:#6b7a76;font-size:13.5px;font-weight:700;text-align:center}
+.sze-err{padding:9px 12px;border-radius:10px;background:#fff1f1;border:1px solid rgba(220,38,38,.35);color:#b91c1c;font-size:13px;font-weight:800}
+.sze-tools{display:flex;gap:8px;flex-wrap:wrap}
+.sze-add{flex:1 1 auto;padding:12px 14px;border-radius:12px;border:1.5px dashed var(--accent-light,#087568);background:rgba(8,117,104,.07);color:var(--accent-deep,#064E49);font-family:inherit;font-size:14px;font-weight:800;cursor:pointer}
+.sze-chip{padding:12px 14px;border-radius:12px;border:1px solid rgba(0,0,0,.14);background:#fff;color:#555;font-family:inherit;font-size:13px;font-weight:800;direction:ltr;cursor:pointer}
+.sze-foot{display:flex;gap:10px}
+.sze-foot .btn-primary{flex:1}
 </style>
 </head>
 <body>
@@ -2359,7 +2386,7 @@ function syncToSite(){
       const basePrice = typeof d.price === 'string' 
         ? parseFloat(d.price.replace(/[^\d.-]+/g, '')) || 0
         : parseFloat(d.price) || 0;
-      const sizes = (Array.isArray(d.sizes) ? d.sizes : Object.values(d.sizes || {}))
+      const sizes = (isSizesOn(d) ? (Array.isArray(d.sizes) ? d.sizes : Object.values(d.sizes || {})) : [])
         .filter(z => z && String(z.label||'').trim() && Number(z.price) > 0)
         .map(z => ({ label: String(z.label).trim(), price: Number(z.price) }));
       const price = sizes.length ? Math.min(...sizes.map(z => z.price)) : basePrice;
@@ -2479,7 +2506,7 @@ function dishCardHTML(d,secId,i=0){
     ?`<img src="${escapeHtml(d.image)}" alt="${escapeHtml(d.name)}" loading="lazy" decoding="async" data-e="${emoji}" onerror="this.parentElement.textContent=this.dataset.e;" />`
     :emoji;
   const price=String(d.price||'').trim();
-  const szs=sizesOf(d);
+  const szs=isSizesOn(d)?sizesOf(d):[];
   return `<div class="mn-dish" id="dish-${d.id}" style="animation-delay:${Math.min(i,10)*.045}s">
     <div class="mn-dish-img">${imageHtml}</div>
     <div class="mn-dish-info">
@@ -2976,6 +3003,7 @@ function openModal(title,svgIcon,content,mode){
   if(mode==='editCredentials') setTimeout(()=>{const f=document.querySelector('#modalContent input');if(f)f.focus();},150);
 }
 function closeModal(){
+  closeSizesEditor();
   closeDishImagePreview();
   const ov=document.getElementById('modalOverlay');
   dishImageEditor=null;
@@ -2993,6 +3021,7 @@ document.getElementById('modalOverlay').addEventListener('click',e=>{
   if(e.target===document.getElementById('modalOverlay'))closeModal();
 });
 document.addEventListener('keydown',e=>{
+  if(document.getElementById('szEditor')){ if(e.key==='Escape') closeSizesEditor(); return; }
   const prev=document.getElementById('dishImagePreviewOverlay');
   if(prev && prev.classList.contains('open')) return;
   const conf=document.getElementById('confirmOverlay');
@@ -3067,14 +3096,21 @@ function openCredentialsModal(){
 }
 
 function dishForm(d={}){
+  szState={on:isSizesOn(d),list:sizesOf(d).map(z=>({label:String(z.label),price:Number(z.price)}))};
   const imageValue=String(d.image||'');
   return `
     <div class="modal-field"><label>اسم الطبق</label><input type="text" id="f_name" value="${escapeHtml(d.name||'')}" placeholder="مثال: دجاج مشوي"></div>
     <div class="modal-field"><label>السعر</label><input type="text" id="f_price" value="${escapeHtml(d.price||'')}" placeholder="مثال: 800 دج"></div>
-    <div class="modal-field"><label>الأحجام (اختياري)</label>
-      <div id="f_sizes" class="sz-list">${sizesOf(d).map(z=>sizeRowHTML(z.label,z.price)).join('')}</div>
-      <div class="sz-actions"><button type="button" class="sz-btn" onclick="addSizeRow()">+ حجم</button><button type="button" class="sz-btn" onclick="addSizePreset()">L · XL · XXL</button></div>
-      <div class="sz-note">عند إضافة أحجام يُعتمد سعر كل حجم، ويظهر في الموقع «من» أقل سعر.</div>
+    <div class="modal-field sz-field">
+      <div class="sz-top">
+        <label>الأحجام</label>
+        <div class="sz-sw"><span id="f_szState" class="sz-st">${szState.on?'مفعّل':'متوقف'}</span>
+          <button type="button" id="f_szSwitch" class="sz-switch${szState.on?' on':''}" role="switch" aria-checked="${szState.on}" aria-label="تفعيل الأحجام" onclick="toggleSizes()"><i></i></button></div>
+      </div>
+      <div id="f_szBody" class="sz-body" ${szState.on?'':'hidden'}>
+        <button type="button" class="sz-edit" onclick="openSizesEditor()">تعديل الأحجام</button>
+        <div id="f_szSum" class="sz-sum">${szSumHTML()}</div>
+      </div>
     </div>
     <div class="modal-field"><label>الوصف</label><textarea id="f_desc" rows="2" placeholder="وصف مختصر">${escapeHtml(d.desc||'')}</textarea></div>
     <div class="modal-field">
@@ -3096,33 +3132,99 @@ function dishForm(d={}){
 }
 
 /* ===== أحجام الأطباق ===== */
+let szState={on:false,list:[]};
 function sizesOf(d){ return (Array.isArray(d&&d.sizes)?d.sizes:Object.values((d&&d.sizes)||{})).filter(z=>z&&z.label); }
-function sizeRowHTML(l,p){
-  return `<div class="sz-row"><input type="text" class="sz-l" maxlength="14" placeholder="الحجم (L)" value="${escapeHtml(l||'')}"><input type="text" inputmode="numeric" class="sz-p" placeholder="السعر دج" value="${escapeHtml(p==null?'':p)}"><button type="button" class="sz-x" aria-label="حذف الحجم" onclick="this.parentElement.remove()">×</button></div>`;
+function isSizesOn(d){ return d && d.sizesEnabled!==undefined ? !!d.sizesEnabled : sizesOf(d).length>0; }
+function sizePrice(v){ return parseFloat(String(v).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[^\d.]/g,'')); }
+function szSumHTML(){
+  if(!szState.list.length) return '<span class="sz-empty">لم تُضف أحجام بعد</span>';
+  return szState.list.map(z=>`<span>${escapeHtml(z.label)} · ${escapeHtml(fmtDZ(z.price))}</span>`).join('');
 }
-function addSizeRow(l,p){
-  const box=document.getElementById('f_sizes'); if(!box) return;
-  box.insertAdjacentHTML('beforeend',sizeRowHTML(l,p));
-  const f=box.lastElementChild.querySelector(l?'.sz-p':'.sz-l'); if(f) f.focus();
+function szRefresh(){
+  const sw=document.getElementById('f_szSwitch'); if(!sw) return;
+  sw.setAttribute('aria-checked',String(szState.on)); sw.classList.toggle('on',szState.on);
+  document.getElementById('f_szState').textContent=szState.on?'مفعّل':'متوقف';
+  document.getElementById('f_szBody').hidden=!szState.on;
+  document.getElementById('f_szSum').innerHTML=szSumHTML();
 }
-function addSizePreset(){
-  const have=new Set([...document.querySelectorAll('#f_sizes .sz-l')].map(i=>i.value.trim().toUpperCase()));
-  ['L','XL','XXL'].forEach(l=>{ if(!have.has(l)) addSizeRow(l,''); });
+function toggleSizes(){
+  szState.on=!szState.on; szRefresh();
+  if(szState.on && !szState.list.length) openSizesEditor();
 }
-function sizePrice(v){ return parseFloat(String(v).replace(/[^\d.]/g,'')); }
-function sizesInvalid(){
-  return [...document.querySelectorAll('#f_sizes .sz-row')].some(r=>{
-    const l=r.querySelector('.sz-l').value.trim(), p=r.querySelector('.sz-p').value.trim();
-    return (l||p) && !(l && sizePrice(p)>0);
+function szeRowHTML(l,p){
+  return `<div class="sze-row"><input type="text" class="sze-n" maxlength="14" placeholder="الاسم (L)" autocomplete="off" value="${escapeHtml(l||'')}"><input type="text" class="sze-p" inputmode="numeric" placeholder="السعر (دج)" autocomplete="off" value="${escapeHtml(p==null?'':p)}"><button type="button" class="sze-d" data-act="del" aria-label="حذف الحجم">×</button></div>`;
+}
+function szeSyncEmpty(){
+  const ov=document.getElementById('szEditor'); if(!ov) return;
+  ov.querySelector('.sze-empty').hidden=ov.querySelectorAll('.sze-row').length>0;
+}
+function szeAdd(l,p,focus){
+  const ov=document.getElementById('szEditor'); if(!ov) return;
+  const box=ov.querySelector('.sze-rows');
+  box.insertAdjacentHTML('beforeend',szeRowHTML(l,p));
+  const row=box.lastElementChild; szeSyncEmpty();
+  if(focus){ row.querySelector('.sze-n').focus(); row.scrollIntoView({block:'nearest'}); }
+}
+function szePreset(){
+  const ov=document.getElementById('szEditor'); if(!ov) return;
+  const have=new Set([...ov.querySelectorAll('.sze-n')].map(i=>i.value.trim().toUpperCase()));
+  ['L','XL','XXL'].forEach(l=>{ if(!have.has(l)) szeAdd(l,'',false); });
+  const first=[...ov.querySelectorAll('.sze-p')].find(i=>!i.value.trim()); if(first) first.focus();
+}
+function szeError(msg){
+  const e=document.getElementById('szeErr'); if(!e) return;
+  e.textContent=msg||''; e.hidden=!msg;
+}
+function szeSave(){
+  const ov=document.getElementById('szEditor'); if(!ov) return;
+  const out=[], seen=new Set(); let bad=null;
+  ov.querySelectorAll('.sze-row').forEach(r=>{
+    const n=r.querySelector('.sze-n'), p=r.querySelector('.sze-p');
+    n.classList.remove('err'); p.classList.remove('err');
+    const l=n.value.trim(), pv=p.value.trim();
+    if(!l && !pv) return;
+    const price=sizePrice(pv), k=l.toUpperCase();
+    if(!l){ n.classList.add('err'); bad=bad||'أدخل اسم الحجم'; return; }
+    if(!(price>0)){ p.classList.add('err'); bad=bad||'أدخل سعراً صحيحاً لكل حجم'; return; }
+    if(seen.has(k)){ n.classList.add('err'); bad=bad||'اسم الحجم مكرر'; return; }
+    seen.add(k); out.push({label:l,price});
   });
+  if(bad){ szeError(bad); return; }
+  szState.list=out;
+  if(!out.length) szState.on=false;
+  szRefresh(); closeSizesEditor();
 }
-function readSizes(){
-  const out=[], seen=new Set();
-  document.querySelectorAll('#f_sizes .sz-row').forEach(r=>{
-    const label=r.querySelector('.sz-l').value.trim(), price=sizePrice(r.querySelector('.sz-p').value), k=label.toUpperCase();
-    if(label && price>0 && !seen.has(k)){ seen.add(k); out.push({label,price}); }
+function closeSizesEditor(){
+  const ov=document.getElementById('szEditor'); if(!ov) return;
+  ov.classList.remove('show'); ov.id='szEditorClosing'; setTimeout(()=>ov.remove(),180);
+  // لو أُغلق المحرر بلا أحجام والتفعيل ما زال مفعّلاً بلا قائمة: نوقفه
+  if(szState.on && !szState.list.length){ szState.on=false; szRefresh(); }
+}
+function openSizesEditor(){
+  const old=document.getElementById('szEditor'); if(old) old.remove();
+  if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  const ov=document.createElement('div'); ov.id='szEditor'; ov.className='sze-overlay';
+  ov.innerHTML=`<div class="sze-sheet" role="dialog" aria-modal="true" aria-label="تعديل الأحجام">
+    <div class="sze-head"><h3>تعديل الأحجام</h3><button type="button" class="sze-x" data-act="close" aria-label="إغلاق">×</button></div>
+    <div class="sze-rows">${szState.list.map(z=>szeRowHTML(z.label,z.price)).join('')}</div>
+    <div class="sze-empty" ${szState.list.length?'hidden':''}>لا توجد أحجام. اضغط «إضافة حجم».</div>
+    <div class="sze-err" id="szeErr" role="alert" hidden></div>
+    <div class="sze-tools"><button type="button" class="sze-add" data-act="add">+ إضافة حجم</button><button type="button" class="sze-chip" data-act="preset">L · XL · XXL</button></div>
+    <div class="sze-foot"><button type="button" class="btn-primary" data-act="save">حفظ</button><button type="button" class="btn-cancel" data-act="close">إلغاء</button></div>
+  </div>`;
+  ov.addEventListener('click',e=>{
+    if(e.target===ov){ closeSizesEditor(); return; }
+    const b=e.target.closest('[data-act]'); if(!b) return;
+    const act=b.dataset.act;
+    if(act==='close') closeSizesEditor();
+    else if(act==='add'){ szeError(''); szeAdd('','',true); }
+    else if(act==='preset'){ szeError(''); szePreset(); }
+    else if(act==='del'){ b.closest('.sze-row').remove(); szeSyncEmpty(); szeError(''); }
+    else if(act==='save') szeSave();
   });
-  return out;
+  ov.addEventListener('input',e=>{ if(e.target.classList.contains('err')) e.target.classList.remove('err'); szeError(''); });
+  document.body.appendChild(ov);
+  requestAnimationFrame(()=>ov.classList.add('show'));
 }
 
 function handleSave(){
@@ -3142,13 +3244,13 @@ function handleSave(){
   } else if(currentModal==='addDish'){
     const name=document.getElementById('f_name').value.trim();
     if(!name){showToast('أدخل اسم الطبق','error');return;}
-    if(sizesInvalid()){showToast('أكمل اسم وسعر كل حجم','error');return;}
     const sec=menu.find(s=>s.id===editTarget.secId);
     const image=getDishImageValue();
-    const sizes=readSizes();
+    const sizes=szState.list.map(z=>({label:z.label,price:z.price}));
+    const sizesEnabled=szState.on && sizes.length>0;
     let priceTxt=document.getElementById('f_price').value.trim();
-    if(!priceTxt&&sizes.length) priceTxt=fmtDZ(Math.min(...sizes.map(z=>z.price)));
-    sec.dishes.push({id:++nextDishId,name,sizes,
+    if(!priceTxt&&sizesEnabled) priceTxt=fmtDZ(Math.min(...sizes.map(z=>z.price)));
+    sec.dishes.push({id:++nextDishId,name,sizes,sizesEnabled,
       price:priceTxt||'-',
       desc :document.getElementById('f_desc').value.trim(),
       emoji:'🍽️',
@@ -3157,11 +3259,11 @@ function handleSave(){
   } else if(currentModal==='editDish'){
     const sec=menu.find(s=>s.id===editTarget.secId);
     const dish=sec.dishes.find(d=>d.id===editTarget.dishId);
-    if(sizesInvalid()){showToast('أكمل اسم وسعر كل حجم','error');return;}
     dish.name =document.getElementById('f_name').value.trim() ||dish.name;
-    dish.sizes=readSizes();
+    dish.sizes=szState.list.map(z=>({label:z.label,price:z.price}));
+    dish.sizesEnabled=szState.on && dish.sizes.length>0;
     dish.price=document.getElementById('f_price').value.trim();
-    if(!dish.price&&dish.sizes.length) dish.price=fmtDZ(Math.min(...dish.sizes.map(z=>z.price)));
+    if(!dish.price&&dish.sizesEnabled) dish.price=fmtDZ(Math.min(...dish.sizes.map(z=>z.price)));
     dish.desc =document.getElementById('f_desc').value.trim();
     dish.image=getDishImageValue();
     showToast('تم تعديل الطبق بنجاح','success');
