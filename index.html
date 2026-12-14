@@ -7037,8 +7037,16 @@ body.dark-mode #ta-cartbar{background:#49391d;color:#ffe6b1;border-color:#66502b
   <button id="ta-send" type="submit" aria-label="إرسال"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2.7 20.3 22 12 2.7 3.7l.1 6.5 13.8 1.8-13.8 1.8z"/></svg></button>
  </form>
 </section>
-<button id="ta-launcher" type="button" aria-label="افتح مساعد TACOVA الذكي" aria-controls="ta-shell">
- <svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 7v5M17 12h14a9 9 0 0 1 9 9v11a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8V21a9 9 0 0 1 9-9Z" stroke="white" stroke-width="2.5"/><circle cx="18" cy="25" r="2.7" fill="#F4B64D"/><circle cx="30" cy="25" r="2.7" fill="#F4B64D"/><path d="M18 32q6 5 12 0" stroke="white" stroke-width="2.5" stroke-linecap="round"/><circle cx="24" cy="6" r="2" fill="#F4B64D"/></svg>
+<button id="ta-launcher" class="ta-peek" data-side="right" type="button" aria-label="افتح مساعد TACOVA الذكي" aria-controls="ta-shell" title="اضغط لفتح المساعد · اضغط مطولاً لتحريكه">
+ <span class="ta-face"><svg viewBox="0 0 58 64" fill="none" aria-hidden="true">
+  <defs><linearGradient id="taPeekG" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0d9488"/><stop offset="1" stop-color="#034b46"/></linearGradient></defs>
+  <rect x="1" y="30" width="7" height="14" rx="3.5" fill="#0a7d72" stroke="#fff" stroke-width="2"/>
+  <path d="M21 13V7" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="21" cy="5.2" r="3.2" fill="#F4B64D"/>
+  <rect x="4" y="13" width="52" height="48" rx="18" fill="url(#taPeekG)" stroke="#fff" stroke-width="2.6"/>
+  <rect x="9" y="25" width="40" height="26" rx="13" fill="#052e2b"/>
+  <g class="ta-eyes"><circle cx="20" cy="38" r="4.3" fill="#F4B64D"/><circle cx="36" cy="38" r="4.3" fill="#F4B64D"/><circle cx="21.4" cy="36.5" r="1.3" fill="#fff"/><circle cx="37.4" cy="36.5" r="1.3" fill="#fff"/></g>
+  <path d="M25 46q4 2.8 8 0" stroke="#F4B64D" stroke-width="2" stroke-linecap="round"/>
+ </svg></span>
 </button>
 <style id="ta-v4-css">#ta-shell .ta-compose{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}#ta-shell .ta-quick[hidden]{display:none!important}#ta-shell .ta-suggestions{flex:none;align-self:center;width:calc(100% - 8px);margin:2px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:54px;gap:8px}#ta-shell .ta-suggestion{display:flex;align-items:center;justify-content:flex-start;gap:8px;height:54px;min-height:0;padding:0 11px;text-align:right;line-height:1.3;font-size:.8rem;overflow:hidden}#ta-shell .ta-suggestion span{flex:none;margin:0;font-size:1.25rem;line-height:1}#ta-shell .ta-top{gap:9px}#ta-shell .ta-iconbtn{width:40px;height:40px;flex:none;border-radius:14px;border:1px solid #ffffff38;background:linear-gradient(160deg,#ffffff30,#ffffff12);box-shadow:inset 0 1px 0 #ffffff26,0 3px 8px #00000022;display:inline-flex;align-items:center;justify-content:center;padding:0;font-family:inherit}#ta-shell #ta-new{width:auto;padding:0 12px 0 13px;gap:7px;font-size:12.5px;font-weight:800;white-space:nowrap}#ta-shell #ta-new svg{color:#F4B64D;flex:none}#ta-shell #ta-close:hover{background:#e5484d66;border-color:#ffffff55}#ta-shell #ta-close:active{background:#e5484d99}#ta-shell button,#ta-launcher{-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .14s cubic-bezier(.2,.8,.3,1.2),filter .14s,box-shadow .14s,background-color .14s}#ta-shell button:not(:disabled):active{transform:scale(.92);filter:brightness(.92)}#ta-shell .ta-suggestion:active{transform:scale(.96)}#ta-shell #ta-send:not(:disabled):active{transform:scale(.88) rotate(-8deg)}#ta-shell .ta-add:active{transform:scale(.8)}#ta-shell #ta-new:active svg{transform:rotate(90deg);transition:transform .2s}@media(hover:hover){#ta-shell .ta-iconbtn:hover{filter:brightness(1.12)}}@media(prefers-reduced-motion:reduce){#ta-shell button:active{transform:none!important}}#ta-shell .ta-bubble{white-space:normal;overflow-wrap:anywhere}#ta-shell .ta-bubble p{margin:0 0 .45em}#ta-shell .ta-bubble p:last-child{margin:0}#ta-shell .ta-bubble .ta-h{font-weight:800}#ta-shell .ta-bubble ul,#ta-shell .ta-bubble ol{margin:.3em 0;padding-inline-start:1.3em}#ta-shell .ta-bubble code{background:#0001;padding:0 4px;border-radius:4px}</style>
 <script id="tacova-assistant-v2-script">
@@ -7048,7 +7056,7 @@ body.dark-mode #ta-cartbar{background:#49391d;color:#ffe6b1;border-color:#66502b
  const shell=$('ta-shell'),shade=$('ta-shade'),thread=$('ta-thread'),field=$('ta-input'),send=$('ta-send'),launcher=$('ta-launcher');
  if(!shell||!thread||!field||shell.dataset.ready)return;
  shell.dataset.ready='1';
- const CFG={apiKey:'AIzaSyCBk7bxOxm1afqxbHL8RzB-HNyrEb1Txkw',projectId:'tacova19',appId:'1:875535021397:web:5d7da588de4b49e73b6bdc',recaptchaKey:'',model:'gemini-3.8-flash',backup:'gemini-3.5-flash-lite',sdk:'https://www.gstatic.com/firebasejs/13.5.0/'};
+ const CFG={apiKey:'AIzaSyCBk7bxOxm1afqxbHL8RzB-HNyrEb1Txkw',projectId:'tacova19',appId:'1:875535021397:web:5d7da588de4b49e73b6bdc',recaptchaKey:'6Lf7FEcuAAAAAKu7bsaQH2jaAnmBewfVSJUkZWdP',model:'gemini-3.8-flash',backup:'gemini-3.5-flash-lite',sdk:'https://www.gstatic.com/firebasejs/13.5.0/'};
  const INFO={phone:'0552106947',address:'طانجة، سطيف — بالقرب من برج القرآن',hours:'من 10:00 صباحاً حتى 02:00 فجراً، والاثنين عطلة'};
  const ENABLE_KEY='tacova_assistant_enabled_v1';
  let lastAsk=0,sdkTask=null,history=[],busy=false,aiTurns=0;
@@ -7140,6 +7148,68 @@ body.dark-mode #ta-cartbar{background:#49391d;color:#ffe6b1;border-color:#66502b
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&shell.classList.contains('ta-open'))open(false)});
  [shell,shade].forEach(x=>['click','touchstart','touchmove','wheel'].forEach(n=>x.addEventListener(n,e=>e.stopPropagation(),{passive:true})));
  quick();resize();syncToggleUI();
+})();
+</script>
+<style id="ta-peek-css">
+#ta-launcher.ta-peek{left:0;right:auto;bottom:auto;top:calc(100vh - 190px);width:58px;height:64px;padding:0;margin:0;border:0;border-radius:0;background:none;box-shadow:none;display:block;overflow:visible;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;will-change:transform;transition:none}
+#ta-launcher.ta-peek.ta-ready{transition:transform .34s cubic-bezier(.22,1,.36,1)}
+#ta-launcher.ta-peek:after{display:none}
+#ta-launcher.ta-peek .ta-face{display:block;width:100%;height:100%;filter:drop-shadow(0 6px 9px #003f3b55);transition:transform .18s cubic-bezier(.2,.8,.3,1.3),filter .18s}
+#ta-launcher.ta-peek svg{display:block;width:100%;height:100%;overflow:visible;transition:transform .3s ease}
+#ta-launcher.ta-peek[data-side="left"] svg{transform:scaleX(-1)}
+#ta-launcher.ta-peek:hover .ta-face{transform:scale(1.06)}
+#ta-launcher.ta-peek:active .ta-face{transform:scale(.94)}
+#ta-launcher.ta-peek.ta-drag{cursor:grabbing}
+#ta-launcher.ta-peek.ta-drag .ta-face{transform:scale(1.14);filter:drop-shadow(0 12px 16px #003f3b80)}
+#ta-launcher.ta-peek:focus-visible{outline:3px solid #e8b65b;outline-offset:2px;border-radius:18px}
+#ta-launcher.ta-peek .ta-eyes{transform-box:fill-box;transform-origin:center;animation:taBlink 5.2s infinite}
+@keyframes taBlink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+@media(prefers-reduced-motion:reduce){#ta-launcher.ta-peek .ta-eyes{animation:none}#ta-launcher.ta-peek.ta-ready,#ta-launcher.ta-peek .ta-face,#ta-launcher.ta-peek svg{transition:none}}
+</style>
+<script id="ta-peek-script">
+(function(){
+'use strict';
+const L=document.getElementById('ta-launcher');
+if(!L||L.dataset.peek)return;
+L.dataset.peek='1';
+const KEY='tacova_assistant_pos_v1',BW=58,BH=64,PEEK=14,HOLD=380,SLOP=9;
+const W=()=>document.documentElement.clientWidth,H=()=>window.innerHeight,mob=()=>W()<=768;
+const lo=()=>70,hi=()=>Math.max(lo(),H()-BH-(mob()?100:20));
+const clamp=v=>Math.min(Math.max(v,lo()),hi());
+let side='right',ratio=(H()-(mob()?124:24)-BH)/H(),y=0,dragging=false,timer=0,sx=0,sy=0,oy=0,pid=null,block=false;
+try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o&&(o.s==='left'||o.s==='right')&&isFinite(o.r)){side=o.s;ratio=+o.r}}catch(_){}
+const place=()=>{L.dataset.side=side;L.style.top=y+'px';L.style.transform='translate3d('+(side==='right'?W()-BW+PEEK:-PEEK)+'px,0,0)'};
+const sync=()=>{y=clamp(ratio*H());place()};
+const save=()=>{ratio=y/H();try{localStorage.setItem(KEY,JSON.stringify({s:side,r:+ratio.toFixed(4)}))}catch(_){}};
+const buzz=n=>{try{navigator.vibrate&&navigator.vibrate(n)}catch(_){}};
+sync();
+requestAnimationFrame(()=>requestAnimationFrame(()=>L.classList.add('ta-ready')));
+addEventListener('resize',sync);
+L.addEventListener('pointerdown',e=>{
+ if(e.pointerType==='mouse'&&e.button!==0)return;
+ pid=e.pointerId;sx=e.clientX;sy=e.clientY;oy=y;dragging=false;clearTimeout(timer);
+ timer=setTimeout(()=>{dragging=true;L.classList.add('ta-drag');try{L.setPointerCapture(pid)}catch(_){}buzz(15)},HOLD);
+});
+L.addEventListener('pointermove',e=>{
+ if(e.pointerId!==pid)return;
+ if(!dragging){if(Math.hypot(e.clientX-sx,e.clientY-sy)>SLOP)clearTimeout(timer);return}
+ e.preventDefault();
+ y=clamp(oy+e.clientY-sy);
+ const ns=e.clientX<W()/2?'left':'right';
+ if(ns!==side){side=ns;buzz(8)}
+ place();
+});
+const end=e=>{
+ if(e.pointerId!==pid)return;
+ clearTimeout(timer);pid=null;
+ if(dragging){dragging=false;L.classList.remove('ta-drag');block=true;setTimeout(()=>{block=false},400);save()}
+};
+L.addEventListener('pointerup',end);
+L.addEventListener('pointercancel',end);
+L.addEventListener('contextmenu',e=>e.preventDefault());
+const orig=L.onclick;
+L.onclick=function(e){if(block){e.preventDefault();return}return orig&&orig.call(this,e)};
+L.addEventListener('click',e=>{if(block){e.stopImmediatePropagation();e.preventDefault()}},true);
 })();
 </script>
 </body>
