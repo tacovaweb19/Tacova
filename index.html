@@ -7056,7 +7056,7 @@ body.dark-mode #ta-cartbar{background:#49391d;color:#ffe6b1;border-color:#66502b
  const shell=$('ta-shell'),shade=$('ta-shade'),thread=$('ta-thread'),field=$('ta-input'),send=$('ta-send'),launcher=$('ta-launcher');
  if(!shell||!thread||!field||shell.dataset.ready)return;
  shell.dataset.ready='1';
- const CFG={apiKey:'AIzaSyCBk7bxOxm1afqxbHL8RzB-HNyrEb1Txkw',projectId:'tacova19',appId:'1:875535021397:web:5d7da588de4b49e73b6bdc',recaptchaKey:'6Lf7FEcuAAAAAKu7bsaQH2jaAnmBewfVSJUkZWdP',model:'gemini-3.8-flash',backup:'gemini-3.5-flash-lite',sdk:'https://www.gstatic.com/firebasejs/13.5.0/'};
+ const CFG={apiKey:'AIzaSyCBk7bxOxm1afqxbHL8RzB-HNyrEb1Txkw',projectId:'tacova19',appId:'1:875535021397:web:5d7da588de4b49e73b6bdc',recaptchaKey:'6Lf7FEcuAAAAAKu7bsaQH2jaAnmBewfVSJUkZWdP',model:'gemini-3.5-flash-lite',backup:'gemini-3.8-flash',sdk:'https://www.gstatic.com/firebasejs/13.5.0/'};
  const INFO={phone:'0552106947',address:'طانجة، سطيف — بالقرب من برج القرآن',hours:'من 10:00 صباحاً حتى 02:00 فجراً، والاثنين عطلة'};
  const ENABLE_KEY='tacova_assistant_enabled_v1';
  let lastAsk=0,sdkTask=null,history=[],busy=false,aiTurns=0;
@@ -7140,7 +7140,7 @@ body.dark-mode #ta-cartbar{background:#49391d;color:#ffe6b1;border-color:#66502b
   showProducts(result.items||[]);quick(result.next);updateCart();scroll();
  }
  function resize(){field.style.height='auto';field.style.height=Math.min(field.scrollHeight,116)+'px';field.style.overflowY=field.scrollHeight>116?'auto':'hidden'}
- function open(on){shell.classList.toggle('ta-open',on);shade.classList.toggle('ta-open',on);if(on){if(!thread.childElementCount)welcome();updateCart();fitViewport();if(innerWidth>768)field.focus()}else field.blur()}
+ function open(on){shell.classList.toggle('ta-open',on);shade.classList.toggle('ta-open',on);if(on){if(enabled())loadAI().catch(()=>{});if(!thread.childElementCount)welcome();updateCart();fitViewport();if(innerWidth>768)field.focus()}else field.blur()}
  function fitViewport(){const v=window.visualViewport;if(!v)return;const kb=Math.max(0,innerHeight-v.height-v.offsetTop);shell.style.setProperty('--ta-kb',kb+'px');shell.style.setProperty('--ta-vh',Math.round(v.height*(kb>80?.98:.9))+'px');shell.classList.toggle('ta-keyboard',kb>80)}
  if(launcher)launcher.onclick=()=>open(!shell.classList.contains('ta-open'));$('ta-close').onclick=()=>open(false);$('ta-new').onclick=()=>{if(!busy)welcome()};shade.onclick=()=>open(false);$('ta-cartgo').onclick=()=>{open(false);if(typeof window.openCart==='function')window.openCart()};
  $('ta-form').addEventListener('submit',e=>{e.preventDefault();ask(field.value)});field.addEventListener('input',resize);field.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(field.value.trim()&&!busy)$('ta-form').requestSubmit()}});if(window.visualViewport)window.visualViewport.addEventListener('resize',fitViewport);
