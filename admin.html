@@ -1609,6 +1609,19 @@ html.drawer-lock, html.drawer-lock body{overflow:hidden!important}
 .admin-drawer-backdrop{touch-action:none;overscroll-behavior:contain}
 </style>
 
+<style id="sizesCss">
+.sz-list{display:grid;gap:8px;margin-bottom:8px}
+#modalOverlay .sz-row{display:flex;gap:8px;align-items:center}
+#modalOverlay .sz-row input{width:auto !important;min-width:0;margin:0}
+#modalOverlay .sz-row .sz-l{flex:1 1 0}
+#modalOverlay .sz-row .sz-p{flex:1.3 1 0}
+.sz-x{flex:0 0 auto;width:38px;height:38px;border:0;border-radius:10px;background:rgba(220,38,38,.1);color:#dc2626;font-size:20px;line-height:1;cursor:pointer}
+.sz-actions{display:flex;gap:8px;flex-wrap:wrap}
+.sz-btn{padding:8px 14px;border-radius:10px;border:1px dashed rgba(0,91,86,.45);background:rgba(0,91,86,.06);color:#005B56;font-family:inherit;font-size:13px;font-weight:800;cursor:pointer}
+.sz-note{margin-top:7px;font-size:11.5px;color:#7a8a86;font-weight:600;line-height:1.5}
+.mn-dish-sizes{display:flex;gap:6px;flex-wrap:wrap;margin-top:5px;direction:ltr;justify-content:flex-end}
+.mn-dish-sizes span{padding:2px 8px;border-radius:999px;background:rgba(0,91,86,.08);color:#005B56;font-size:11.5px;font-weight:800}
+</style>
 </head>
 <body>
 
@@ -2343,13 +2356,18 @@ function syncToSite(){
   const flat=[];
   menu.forEach(sec=>{
     sec.dishes.forEach(d=>{
-      const price = typeof d.price === 'string' 
+      const basePrice = typeof d.price === 'string' 
         ? parseFloat(d.price.replace(/[^\d.-]+/g, '')) || 0
         : parseFloat(d.price) || 0;
+      const sizes = (Array.isArray(d.sizes) ? d.sizes : Object.values(d.sizes || {}))
+        .filter(z => z && String(z.label||'').trim() && Number(z.price) > 0)
+        .map(z => ({ label: String(z.label).trim(), price: Number(z.price) }));
+      const price = sizes.length ? Math.min(...sizes.map(z => z.price)) : basePrice;
       flat.push({ 
         id: String(d.id), 
         name: d.name, 
         price: price, 
+        sizes: sizes, 
         desc: d.desc || '', 
         emoji: d.emoji || '🍽️', 
         imageUrl: d.image || '', 
@@ -2461,13 +2479,15 @@ function dishCardHTML(d,secId,i=0){
     ?`<img src="${escapeHtml(d.image)}" alt="${escapeHtml(d.name)}" loading="lazy" decoding="async" data-e="${emoji}" onerror="this.parentElement.textContent=this.dataset.e;" />`
     :emoji;
   const price=String(d.price||'').trim();
+  const szs=sizesOf(d);
   return `<div class="mn-dish" id="dish-${d.id}" style="animation-delay:${Math.min(i,10)*.045}s">
     <div class="mn-dish-img">${imageHtml}</div>
     <div class="mn-dish-info">
       <div class="mn-dish-name">${escapeHtml(d.name)}</div>
       ${d.desc?`<div class="mn-dish-desc">${escapeHtml(d.desc)}</div>`:''}
+      ${szs.length?`<div class="mn-dish-sizes">${szs.map(z=>`<span>${escapeHtml(z.label)} · ${escapeHtml(fmtDZ(z.price))}</span>`).join('')}</div>`:''}
     </div>
-    <div class="mn-dish-price">${escapeHtml(price&&price!=='-'?price:'—')}</div>
+    <div class="mn-dish-price">${szs.length&&price&&price!=='-'?'من ':''}${escapeHtml(price&&price!=='-'?price:'—')}</div>
     <div class="mn-dish-actions">
       <button type="button" class="icon-btn edit" onclick="openEditDishModal(${secId},${d.id})" title="تعديل" aria-label="تعديل الطبق">${SVG_EDIT}</button>
       <button type="button" class="icon-btn del"  onclick="confirmDeleteDish(${secId},${d.id})"  title="حذف" aria-label="حذف الطبق">${SVG_DEL}</button>
@@ -3051,6 +3071,11 @@ function dishForm(d={}){
   return `
     <div class="modal-field"><label>اسم الطبق</label><input type="text" id="f_name" value="${escapeHtml(d.name||'')}" placeholder="مثال: دجاج مشوي"></div>
     <div class="modal-field"><label>السعر</label><input type="text" id="f_price" value="${escapeHtml(d.price||'')}" placeholder="مثال: 800 دج"></div>
+    <div class="modal-field"><label>الأحجام (اختياري)</label>
+      <div id="f_sizes" class="sz-list">${sizesOf(d).map(z=>sizeRowHTML(z.label,z.price)).join('')}</div>
+      <div class="sz-actions"><button type="button" class="sz-btn" onclick="addSizeRow()">+ حجم</button><button type="button" class="sz-btn" onclick="addSizePreset()">L · XL · XXL</button></div>
+      <div class="sz-note">عند إضافة أحجام يُعتمد سعر كل حجم، ويظهر في الموقع «من» أقل سعر.</div>
+    </div>
     <div class="modal-field"><label>الوصف</label><textarea id="f_desc" rows="2" placeholder="وصف مختصر">${escapeHtml(d.desc||'')}</textarea></div>
     <div class="modal-field">
       <label>صورة الطبق</label>
@@ -3070,6 +3095,36 @@ function dishForm(d={}){
     </div>`;
 }
 
+/* ===== أحجام الأطباق ===== */
+function sizesOf(d){ return (Array.isArray(d&&d.sizes)?d.sizes:Object.values((d&&d.sizes)||{})).filter(z=>z&&z.label); }
+function sizeRowHTML(l,p){
+  return `<div class="sz-row"><input type="text" class="sz-l" maxlength="14" placeholder="الحجم (L)" value="${escapeHtml(l||'')}"><input type="text" inputmode="numeric" class="sz-p" placeholder="السعر دج" value="${escapeHtml(p==null?'':p)}"><button type="button" class="sz-x" aria-label="حذف الحجم" onclick="this.parentElement.remove()">×</button></div>`;
+}
+function addSizeRow(l,p){
+  const box=document.getElementById('f_sizes'); if(!box) return;
+  box.insertAdjacentHTML('beforeend',sizeRowHTML(l,p));
+  const f=box.lastElementChild.querySelector(l?'.sz-p':'.sz-l'); if(f) f.focus();
+}
+function addSizePreset(){
+  const have=new Set([...document.querySelectorAll('#f_sizes .sz-l')].map(i=>i.value.trim().toUpperCase()));
+  ['L','XL','XXL'].forEach(l=>{ if(!have.has(l)) addSizeRow(l,''); });
+}
+function sizePrice(v){ return parseFloat(String(v).replace(/[^\d.]/g,'')); }
+function sizesInvalid(){
+  return [...document.querySelectorAll('#f_sizes .sz-row')].some(r=>{
+    const l=r.querySelector('.sz-l').value.trim(), p=r.querySelector('.sz-p').value.trim();
+    return (l||p) && !(l && sizePrice(p)>0);
+  });
+}
+function readSizes(){
+  const out=[], seen=new Set();
+  document.querySelectorAll('#f_sizes .sz-row').forEach(r=>{
+    const label=r.querySelector('.sz-l').value.trim(), price=sizePrice(r.querySelector('.sz-p').value), k=label.toUpperCase();
+    if(label && price>0 && !seen.has(k)){ seen.add(k); out.push({label,price}); }
+  });
+  return out;
+}
+
 function handleSave(){
   if(currentModal==='notifSound'){ saveNotifSound(); closeModal(); return; }
   if(currentModal==='addSection'){
@@ -3087,10 +3142,14 @@ function handleSave(){
   } else if(currentModal==='addDish'){
     const name=document.getElementById('f_name').value.trim();
     if(!name){showToast('أدخل اسم الطبق','error');return;}
+    if(sizesInvalid()){showToast('أكمل اسم وسعر كل حجم','error');return;}
     const sec=menu.find(s=>s.id===editTarget.secId);
     const image=getDishImageValue();
-    sec.dishes.push({id:++nextDishId,name,
-      price:document.getElementById('f_price').value.trim()||'-',
+    const sizes=readSizes();
+    let priceTxt=document.getElementById('f_price').value.trim();
+    if(!priceTxt&&sizes.length) priceTxt=fmtDZ(Math.min(...sizes.map(z=>z.price)));
+    sec.dishes.push({id:++nextDishId,name,sizes,
+      price:priceTxt||'-',
       desc :document.getElementById('f_desc').value.trim(),
       emoji:'🍽️',
       image});
@@ -3098,8 +3157,11 @@ function handleSave(){
   } else if(currentModal==='editDish'){
     const sec=menu.find(s=>s.id===editTarget.secId);
     const dish=sec.dishes.find(d=>d.id===editTarget.dishId);
+    if(sizesInvalid()){showToast('أكمل اسم وسعر كل حجم','error');return;}
     dish.name =document.getElementById('f_name').value.trim() ||dish.name;
+    dish.sizes=readSizes();
     dish.price=document.getElementById('f_price').value.trim();
+    if(!dish.price&&dish.sizes.length) dish.price=fmtDZ(Math.min(...dish.sizes.map(z=>z.price)));
     dish.desc =document.getElementById('f_desc').value.trim();
     dish.image=getDishImageValue();
     showToast('تم تعديل الطبق بنجاح','success');

@@ -2601,6 +2601,32 @@ body.dark-mode #mobileBottomNav .mobile-nav-item.active i {
 }
 </style>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){});});}</script>
+<style id="sizesCss">
+.tm-sizes{display:block;margin-top:2px;font-size:.78rem;font-weight:800;color:var(--text-muted);direction:ltr;unicode-bidi:isolate;text-align:start}
+html body #menuGrid .tm-item.has-sizes .tm-add{display:flex !important}
+html body #menuGrid .tm-item.has-sizes .tm-step{display:none !important}
+.szp-overlay{position:fixed;inset:0;z-index:100000;display:flex;align-items:flex-end;justify-content:center;background:rgba(0,0,0,.45);opacity:0;transition:opacity .2s ease}
+.szp-overlay.show{opacity:1}
+.szp-sheet{width:100%;max-width:460px;box-sizing:border-box;background:#FFFCF6;color:#1A1A1A;border-radius:24px 24px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px));transform:translateY(30px);transition:transform .25s cubic-bezier(.2,.8,.2,1);box-shadow:0 -12px 40px rgba(0,0,0,.25)}
+.szp-overlay.show .szp-sheet{transform:none}
+@media (min-width:700px){.szp-overlay{align-items:center}.szp-sheet{border-radius:24px}}
+.szp-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.szp-head h4{margin:0 0 2px;font-size:1.25rem;font-weight:900}
+.szp-head small{color:#6b6b6b;font-weight:700;font-size:.9rem}
+.szp-close{width:36px;height:36px;border:0;border-radius:50%;background:rgba(0,0,0,.06);color:inherit;font-size:1.4rem;line-height:1;cursor:pointer;flex:0 0 auto}
+.szp-list{display:grid;gap:10px}
+.szp-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:14px 16px;border-radius:16px;border:1.5px solid rgba(0,91,86,.25);background:rgba(0,91,86,.05);color:inherit;font-family:inherit;font-size:1.05rem;cursor:pointer;transition:transform .12s ease,background .15s ease,border-color .15s ease}
+.szp-opt b{font-size:1.2rem;font-weight:900;color:#005B56;direction:ltr}
+.szp-opt span{font-weight:800}
+.szp-opt:active{transform:scale(.98);background:#F39A1D;border-color:#F39A1D;color:#1d1405}
+.szp-opt:active b{color:#1d1405}
+@media (hover:hover){.szp-opt:hover{border-color:#F39A1D}}
+body.dark-mode .szp-sheet,html[data-theme="dark"] .szp-sheet{background:#141a18;color:#f1f1f1}
+body.dark-mode .szp-head small,html[data-theme="dark"] .szp-head small{color:#a9b5b1}
+body.dark-mode .szp-close,html[data-theme="dark"] .szp-close{background:rgba(255,255,255,.1)}
+body.dark-mode .szp-opt,html[data-theme="dark"] .szp-opt{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.16)}
+body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
+</style>
 </head>
 <body>
     <div class="preloader" id="preloader" role="status" aria-live="polite" aria-label="TACOVA">
@@ -2908,6 +2934,15 @@ body.dark-mode #mobileBottomNav .mobile-nav-item.active i {
     let menuData = [], activeCategory = null, categoriesList = [];
     let cart = [];
     let cartRestored = false;
+    // ===== أحجام الأطباق (L / XL / XXL ...) =====
+    const itemSizes = it => (it && Array.isArray(it.sizes)) ? it.sizes : [];
+    const cartKey = i => String(i.id) + (i.size ? '|' + i.size : '');
+    const cartLabel = i => String(i.name) + (i.size ? ' (' + i.size + ')' : '');
+    function normSizes(v) {
+        const arr = Array.isArray(v) ? v : (v && typeof v === 'object' ? Object.values(v) : []);
+        return arr.filter(x => x && String(x.label || '').trim() && Number.isFinite(Number(x.price)) && Number(x.price) >= 0)
+                  .map(x => ({ label: String(x.label).trim(), price: Number(x.price) }));
+    }
 
     // دالة تنظيف المدخلات ضد XSS
     function sanitize(str) { const div = document.createElement('div'); div.textContent = String(str == null ? '' : str); return div.innerHTML; }
@@ -2993,7 +3028,7 @@ body.dark-mode #mobileBottomNav .mobile-nav-item.active i {
     }
     
     function updateCartUI() { 
-        if (cartRestored) { try { localStorage.setItem('cartV1', JSON.stringify(cart.map(i => ({ id: String(i.id), q: i.quantity })))); } catch (e) {} }
+        if (cartRestored) { try { localStorage.setItem('cartV1', JSON.stringify(cart.map(i => ({ id: String(i.id), q: i.quantity, s: i.size || '' })))); } catch (e) {} }
         const total = cart.reduce((s,i)=>s+i.quantity,0); 
         document.getElementById('cartFabCount').textContent = total; 
         document.getElementById('cartFab').classList.toggle('visible', total>0);
@@ -3008,9 +3043,9 @@ body.dark-mode #mobileBottomNav .mobile-nav-item.active i {
             document.getElementById('cartItems').innerHTML='<div style="text-align:center;color:var(--text-muted);padding:40px 20px;font-size:1.1rem;font-weight:700">🛒<br>السلة فارغة</div>'; 
             document.getElementById('cartTotal').textContent='0 دج'; document.getElementById('btnCheckout').disabled=true; document.getElementById('btnCheckout').setAttribute('aria-disabled','true'); 
         } else { 
-            document.getElementById('cartItems').innerHTML = cart.map((i,idx)=>`<div class="cart-item-anim" style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border-subtle);animation-delay:${idx*0.06}s"><span style="font-size:2.2rem">${sanitize(i.emoji||'🍽️')}</span><div style="flex:1"><div class="cart-item-name">${sanitize(i.name)}</div><span class="cart-item-price">${formatPrice(i.price)} دج</span></div><b class="cart-qty" dir="ltr">×${i.quantity}</b><button class="remove-item" aria-label="حذف" data-id="${sanitize(i.id)}" style="background:none;border:none;color:#ff1a1a;cursor:pointer;margin-right:10px;font-size:1.1rem"><i class="fas fa-trash-alt"></i></button></div>`).join(''); 
+            document.getElementById('cartItems').innerHTML = cart.map((i,idx)=>`<div class="cart-item-anim" style="display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border-subtle);animation-delay:${idx*0.06}s"><span style="font-size:2.2rem">${sanitize(i.emoji||'🍽️')}</span><div style="flex:1"><div class="cart-item-name">${sanitize(cartLabel(i))}</div><span class="cart-item-price">${formatPrice(i.price)} دج</span></div><b class="cart-qty" dir="ltr">×${i.quantity}</b><button class="remove-item" aria-label="حذف" data-idx="${idx}" style="background:none;border:none;color:#ff1a1a;cursor:pointer;margin-right:10px;font-size:1.1rem"><i class="fas fa-trash-alt"></i></button></div>`).join(''); 
             document.getElementById('cartTotal').textContent = formatPrice(totalPrice) + ' دج'; document.getElementById('btnCheckout').disabled = false; document.getElementById('btnCheckout').setAttribute('aria-disabled','false'); 
-            document.querySelectorAll('.remove-item').forEach(btn=>btn.addEventListener('click',e=>{ const id=String(btn.dataset.id); cart=cart.filter(i=>String(i.id)!==id); updateCartUI(); })); 
+            document.querySelectorAll('.remove-item').forEach(btn=>btn.addEventListener('click',e=>{ const k=Number(btn.dataset.idx); cart=cart.filter((_,n)=>n!==k); updateCartUI(); })); 
         } 
         updateOrderSummary();
         if (typeof tmSyncQty === 'function') tmSyncQty();
@@ -3022,7 +3057,7 @@ body.dark-mode #mobileBottomNav .mobile-nav-item.active i {
         const phone = document.getElementById('customerPhone').value.trim() || '—';
         const address = document.getElementById('deliveryAddress').value.trim() || '—';
         const notes = document.getElementById('deliveryNotes').value.trim() || '—';
-        const items = cart.length ? cart.map(i => `${sanitize(i.quantity)}x ${sanitize(i.name)}`).join('<br>') : '<span class="summary-empty">لا توجد أطباق بعد</span>';
+        const items = cart.length ? cart.map(i => `${sanitize(i.quantity)}x ${sanitize(cartLabel(i))}`).join('<br>') : '<span class="summary-empty">لا توجد أطباق بعد</span>';
         const total = cart.length ? formatPrice(cart.reduce((sum, i) => sum + i.price * i.quantity, 0)) + ' دج' : '0 دج';
         table.innerHTML = `
             <tr><td>الاسم</td><td>${sanitize(name)}</td></tr>
@@ -3034,7 +3069,36 @@ body.dark-mode #mobileBottomNav .mobile-nav-item.active i {
         `;
     }
     
-    window.addToCart = function(id, btnEl) { 
+    // ===== نافذة اختيار الحجم =====
+    function closeSizePicker() {
+        const ov = document.getElementById('sizePicker'); if (!ov) return;
+        ov.classList.remove('show'); setTimeout(() => ov.remove(), 200);
+        document.removeEventListener('keydown', sizePickerKey);
+    }
+    function sizePickerKey(e) { if (e.key === 'Escape') closeSizePicker(); }
+    function openSizePicker(item, btn) {
+        const old = document.getElementById('sizePicker'); if (old) old.remove();
+        const szs = itemSizes(item);
+        const ov = document.createElement('div');
+        ov.id = 'sizePicker'; ov.className = 'szp-overlay';
+        ov.innerHTML = '<div class="szp-sheet" role="dialog" aria-modal="true"><div class="szp-head"><div><h4 data-no-i18n></h4><small>اختر الحجم</small></div><button type="button" class="szp-close" aria-label="إغلاق">×</button></div><div class="szp-list"></div></div>';
+        ov.querySelector('h4').textContent = item.name;
+        const list = ov.querySelector('.szp-list');
+        szs.forEach(sz => {
+            const b = document.createElement('button'); b.type = 'button'; b.className = 'szp-opt';
+            const l = document.createElement('b'); l.textContent = sz.label; l.setAttribute('data-no-i18n', '');
+            const pr = document.createElement('span'); pr.textContent = formatPrice(sz.price) + ' دج';
+            b.append(l, pr);
+            b.addEventListener('click', () => { window.addToCart(item.id, btn, sz.label); closeSizePicker(); });
+            list.appendChild(b);
+        });
+        ov.addEventListener('click', e => { if (e.target === ov || e.target.closest('.szp-close')) closeSizePicker(); });
+        document.addEventListener('keydown', sizePickerKey);
+        document.body.appendChild(ov);
+        requestAnimationFrame(() => ov.classList.add('show'));
+    }
+
+    window.addToCart = function(id, btnEl, size) { 
         const normalizedId = String(id);
         const item = menuData.find(i => String(i.id) === normalizedId || String(i.id) === String(parseInt(normalizedId))); 
         if(!item) {
@@ -3042,11 +3106,17 @@ body.dark-mode #mobileBottomNav .mobile-nav-item.active i {
             showToast('خطأ: لم يتم العثور على الطبق');
             return; 
         }
-        const ex = cart.find(i => String(i.id) === normalizedId || String(i.id) === String(parseInt(normalizedId))); 
+        const line = { ...item, quantity: 1 };
+        const szs = itemSizes(item);
+        if (szs.length) {
+            const sz = szs.find(x => String(x.label) === String(size)) || szs[0];
+            line.size = String(sz.label); line.price = Number(sz.price);
+        }
+        const ex = cart.find(i => cartKey(i) === cartKey(line));
         if (ex) {
             ex.quantity++;
         } else {
-            cart.push({...item, quantity:1});
+            cart.push(line);
         }
         updateCartUI(); 
     };
@@ -3101,12 +3171,26 @@ body.dark-mode #mobileBottomNav .mobile-nav-item.active i {
                     const saved = JSON.parse(localStorage.getItem('cartV1') || '[]');
                     (Array.isArray(saved) ? saved : []).forEach(r => {
                         const it = r && find(r.id), q = parseInt(r && r.q, 10);
-                        if (it && q > 0 && q <= 50) cart.push({ ...it, quantity: q });
+                        if (it && q > 0 && q <= 50) {
+                            const szs = itemSizes(it);
+                            if (!szs.length) cart.push({ ...it, quantity: q });
+                            else { const sz = szs.find(x => String(x.label) === String(r.s)) || szs[0]; cart.push({ ...it, size: String(sz.label), price: Number(sz.price), quantity: q }); }
+                        }
                     });
                 }
             } else {
                 cart = cart.filter(c => { const ok = !!find(c.id); if (!ok) changed = true; return ok; });
-                cart.forEach(c => { const m = find(c.id); if (m && Number(m.price) !== Number(c.price)) { c.price = m.price; changed = true; } });
+                cart.forEach(c => {
+                    const m = find(c.id); if (!m) return;
+                    const szs = itemSizes(m); let p = Number(m.price);
+                    if (c.size) {
+                        const sz = szs.find(x => String(x.label) === String(c.size));
+                        if (!sz) { c._gone = true; changed = true; return; }
+                        p = Number(sz.price);
+                    } else if (szs.length) { c.size = String(szs[0].label); p = Number(szs[0].price); changed = true; }
+                    if (p !== Number(c.price)) { c.price = p; changed = true; }
+                });
+                cart = cart.filter(c => !c._gone);
             }
             updateCartUI();
             if (changed) showToast('⚠️ تم تحديث أسعار أو أطباق في سلتك');
@@ -3124,7 +3208,7 @@ body.dark-mode #mobileBottomNav .mobile-nav-item.active i {
                 } else {
                     firebaseMenu = Object.keys(data).map(key => data[key] && typeof data[key] === 'object' ? ({ ...data[key], id: String(data[key].id != null ? data[key].id : key) }) : null);
                 }
-                menuData = firebaseMenu.filter(item => item && typeof item.name === 'string' && item.name.trim() && typeof item.category === 'string' && item.category.trim() && Number.isFinite(Number(item.price)) && Number(item.price) >= 0).map(item => ({ ...item, price: Number(item.price) }));
+                menuData = firebaseMenu.filter(item => item && typeof item.name === 'string' && item.name.trim() && typeof item.category === 'string' && item.category.trim() && Number.isFinite(Number(item.price)) && Number(item.price) >= 0).map(item => ({ ...item, price: Number(item.price), sizes: normSizes(item.sizes) }));
             } else {
                 menuData = demoMenu;
             }
@@ -3147,7 +3231,7 @@ body.dark-mode #mobileBottomNav .mobile-nav-item.active i {
                 } else {
                     firebaseMenu = Object.keys(data).map(key => data[key] && typeof data[key] === 'object' ? ({ ...data[key], id: String(data[key].id != null ? data[key].id : key) }) : null);
                 }
-                menuData = firebaseMenu.filter(item => item && typeof item.name === 'string' && item.name.trim() && typeof item.category === 'string' && item.category.trim() && Number.isFinite(Number(item.price)) && Number(item.price) >= 0).map(item => ({ ...item, price: Number(item.price) }));
+                menuData = firebaseMenu.filter(item => item && typeof item.name === 'string' && item.name.trim() && typeof item.category === 'string' && item.category.trim() && Number.isFinite(Number(item.price)) && Number(item.price) >= 0).map(item => ({ ...item, price: Number(item.price), sizes: normSizes(item.sizes) }));
                 syncCartWithMenu();
             categoriesList = [...new Set(menuData.map(i=>i.category).filter(Boolean))];
                 if(!categoriesList.length) categoriesList=['أطباق'];
@@ -3226,15 +3310,16 @@ body.dark-mode #mobileBottomNav .mobile-nav-item.active i {
 
     function tmItem(item) {
         const url = item.imageUrl || item.image;
-        return `<article class="tm-item${tmFavs.has(String(item.id)) ? ' is-fav' : ''}${String(item.id) === tmSel ? ' is-selected' : ''}" data-id="${tmAttr(item.id)}">
+        const szs = itemSizes(item), minP = szs.length ? Math.min(...szs.map(x => x.price)) : item.price;
+        return `<article class="tm-item${szs.length ? ' has-sizes' : ''}${tmFavs.has(String(item.id)) ? ' is-fav' : ''}${String(item.id) === tmSel ? ' is-selected' : ''}" data-id="${tmAttr(item.id)}">
             <div class="tm-thumb">${tmHeart(item)}<span>${sanitize(item.emoji || '🍽️')}</span>${url ? `<img src="${tmAttr(url)}" alt="" loading="lazy" decoding="async">` : ''}${item.badge ? `<em class="tm-badge">${sanitize(item.badge)}</em>` : ''}</div>
             <div class="tm-info">
                 <h4 data-no-i18n>${sanitize(item.name)}</h4>
                 ${item.desc ? `<p data-no-i18n>${sanitize(item.desc)}</p>` : ''}
-                <span class="tm-price">${formatPrice(item.price)} دج</span>
+                <span class="tm-price">${szs.length ? 'من ' : ''}${formatPrice(minP)} دج</span>${szs.length ? `<span class="tm-sizes" data-no-i18n>${szs.map(x => sanitize(x.label)).join(' · ')}</span>` : ''}
             </div>
             <div class="tm-action">
-                <button type="button" class="tm-add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>أضف</span></button>
+                <button type="button" class="tm-add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>${szs.length ? 'اختر الحجم' : 'أضف'}</span></button>
                 <div class="tm-step">
                     <button type="button" class="tm-minus" aria-label="إنقاص"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
                     <b aria-live="polite">0</b>
@@ -3247,7 +3332,7 @@ body.dark-mode #mobileBottomNav .mobile-nav-item.active i {
     // الأزرار تبقى في مكانها (لا نعيد بناءها) حتى تنطلق حركة السلة من الموضع الصحيح
     function tmSyncQty() {
         document.querySelectorAll('#menuGrid .tm-item').forEach(el => {
-            const line = cart.find(c => String(c.id) === el.dataset.id), qty = line ? line.quantity : 0;
+            const qty = cart.reduce((n, c) => String(c.id) === el.dataset.id ? n + c.quantity : n, 0);
             el.classList.toggle('in-cart', qty > 0);
             const b = el.querySelector('.tm-step b');
             if (b.textContent !== String(qty)) b.textContent = qty;
@@ -3257,7 +3342,11 @@ body.dark-mode #mobileBottomNav .mobile-nav-item.active i {
     document.getElementById('menuGrid').addEventListener('click', e => {
         const el = e.target.closest('.tm-item'); if (!el) return;
         const add = e.target.closest('.tm-add, .tm-plus'), minus = e.target.closest('.tm-minus');
-        if (add) window.addToCart(el.dataset.id, add);
+        if (add) {
+            const it = menuData.find(m => String(m.id) === el.dataset.id);
+            if (it && itemSizes(it).length) openSizePicker(it, add);
+            else window.addToCart(el.dataset.id, add);
+        }
         else if (minus) {
             const line = cart.find(c => String(c.id) === el.dataset.id); if (!line) return;
             if (--line.quantity <= 0) cart = cart.filter(c => c !== line);
@@ -3870,11 +3959,11 @@ body.dark-mode #mobileBottomNav .mobile-nav-item.active i {
     }
 
     document.getElementById('deliveryForm').addEventListener('submit',function(e){ e.preventDefault(); const name=document.getElementById('customerName').value.trim(), phone=document.getElementById('customerPhone').value.trim(), addr=document.getElementById('deliveryAddress').value.trim(), notes=document.getElementById('deliveryNotes').value; if(!name||!phone){ showToast('املأ الاسم والهاتف'); return; } if(!isOpenNow()){ showToast('⏱️ المطعم مغلق حالياً، نستقبل الطلبات من 10:00 صباحاً إلى 02:00'); return; } if(ordersPaused){ showToast('⏱️ الطلبات متوقفة مؤقتاً، حاول بعد قليل'); return; } const hp=document.getElementById('hpField'); if(hp && hp.value) return; if(!navigator.onLine || !fbConnected){ showToast('❌ لا يوجد اتصال بالإنترنت، حاول مجدداً'); return; } try { const last = parseInt(localStorage.getItem('lastOrderTs') || '0', 10); if (Date.now() - last < 60000) { showToast('⏱️ انتظر دقيقة قبل إرسال طلب جديد'); return; } } catch (e) {}
-        if(!isValidPhone(phone)){ showToast('رقم الهاتف غير صحيح (مثال: 07XX XXX XXX)'); return; } if(!addr||!cart.length){ showToast(!cart.length?'أضف أطباقاً للسلة':'حدد موقعك'); return; } const cartText=cart.map(i=>`${i.quantity}x ${i.name}`).join(', '), total=cart.reduce((s,i)=>s+i.price*i.quantity,0); const btn=this.querySelector('button'); btn.disabled=true; btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> جاري...'; 
+        if(!isValidPhone(phone)){ showToast('رقم الهاتف غير صحيح (مثال: 07XX XXX XXX)'); return; } if(!addr||!cart.length){ showToast(!cart.length?'أضف أطباقاً للسلة':'حدد موقعك'); return; } const cartText=cart.map(i=>`${i.quantity}x ${cartLabel(i)}`).join(', '), total=cart.reduce((s,i)=>s+i.price*i.quantity,0); const btn=this.querySelector('button'); btn.disabled=true; btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> جاري...'; 
     
     const orderRef = db.ref('orders').push();
     const orderCode = orderRef.key.slice(-5).toUpperCase();
-    orderRef.set({ name: name.slice(0, 60), phone: phone.replace(/\s/g, ''), address: addr.slice(0, 250), notes: notes.trim().slice(0, 300), cartItems: cartText, items: cart.map(i => ({ id: String(i.id), name: String(i.name), qty: i.quantity, price: Number(i.price) })), total, status: 'new', code: orderCode, timestamp: firebase.database.ServerValue.TIMESTAMP }).then(() => {
+    orderRef.set({ name: name.slice(0, 60), phone: phone.replace(/\s/g, ''), address: addr.slice(0, 250), notes: notes.trim().slice(0, 300), cartItems: cartText, items: cart.map(i => ({ id: String(i.id), name: cartLabel(i), qty: i.quantity, price: Number(i.price) })), total, status: 'new', code: orderCode, timestamp: firebase.database.ServerValue.TIMESTAMP }).then(() => {
         try { localStorage.setItem('lastOrderTs', String(Date.now())); localStorage.setItem('custInfo', JSON.stringify({ name: name, phone: phone })); } catch (e) {}
         const num = document.getElementById('orderNumber'); if (num) num.textContent = '#' + orderCode;
         document.getElementById('deliveryForm').reset();
@@ -4556,6 +4645,7 @@ body.dark-mode #mobileBottomNav .mobile-nav-item.active i {
     'الشعار': ['Logo', 'Logo'],
     'سلة المشتريات': ['Shopping cart', 'Panier'],
     'السلة فارغة': ['Your cart is empty', 'Votre panier est vide'],
+    'اختر الحجم': ['Choose a size', 'Choisir la taille'],
     'المجموع:': ['Total:', 'Total :'],
     'المجموع': ['Total', 'Total'],
     'إتمام الطلب': ['Checkout', 'Passer la commande'],
