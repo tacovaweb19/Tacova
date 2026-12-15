@@ -821,7 +821,12 @@ body.light-mode .image-editor { background:rgba(0,136,0,0.035); border-color:rgb
 .image-preview-card.cropping .image-preview-actions{position:static!important;inset:auto!important;top:auto!important;left:auto!important;transform:none!important;width:100%;margin:12px 0 0;padding:0;display:flex;align-self:stretch;justify-content:center;box-sizing:border-box;z-index:20}
 .image-preview-card.cropping .image-preview-workspace{flex:none}
 
-.image-preview-workspace{overflow:visible;touch-action:none}.image-preview-workspace img{will-change:transform;transform-origin:center center}.image-crop-window{width:min(72vw,72%);height:auto;aspect-ratio:1/1;left:14%;top:14%;border:3px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.62),0 0 0 1px rgba(0,137,116,.7);cursor:move;touch-action:none}.image-crop-window:before,.image-crop-window:after{display:none}.image-crop-handle{display:none}
+ .image-preview-workspace{overflow:visible;touch-action:none}.image-preview-workspace img{will-change:transform;transform-origin:center center}
+.image-crop-window{width:72%;height:72%;aspect-ratio:auto;left:14%;top:14%;border:3px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.62),0 0 0 1px rgba(0,137,116,.7);cursor:move;touch-action:none;min-width:48px;min-height:48px}
+.image-crop-window:before,.image-crop-window:after{display:none}
+.image-crop-handle{display:block;position:absolute;width:22px;height:22px;background:#fff;border:2px solid #008974;border-radius:7px;z-index:3;touch-action:none;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+.image-crop-handle.n{left:50%;top:-12px;transform:translateX(-50%);cursor:ns-resize}.image-crop-handle.s{left:50%;bottom:-12px;transform:translateX(-50%);cursor:ns-resize}.image-crop-handle.e{right:-12px;top:50%;transform:translateY(-50%);cursor:ew-resize}.image-crop-handle.w{left:-12px;top:50%;transform:translateY(-50%);cursor:ew-resize}
+.image-crop-handle.nw{left:-12px;top:-12px;cursor:nwse-resize}.image-crop-handle.ne{right:-12px;top:-12px;cursor:nesw-resize}.image-crop-handle.sw{left:-12px;bottom:-12px;cursor:nesw-resize}.image-crop-handle.se{right:-12px;bottom:-12px;cursor:nwse-resize}
 .image-url-input { margin-top:8px; }
 .modal-btns { display:flex;gap:8px;margin-top:16px; }
 .btn-primary { flex:1;padding:13px; background:#4A6800; border:none;border-radius:12px; color:#ffffff; font-family:'SF Pro Arabic', 'Cairo', sans-serif;font-size:14px;font-weight:800; cursor:pointer; box-shadow:0 4px 16px rgba(90,130,0,0.3),inset 0 1px 0 rgba(255,255,255,0.2); transition:transform .15s,box-shadow .2s; }
@@ -2745,7 +2750,7 @@ function ensureDishImagePreview(){
   overlay.id='dishImagePreviewOverlay';
   overlay.className='image-preview-overlay';
   overlay.innerHTML=`<div class="image-preview-card" role="dialog" aria-modal="true" aria-label="معاينة صورة الطبق">
-    <div class="image-preview-workspace" id="dishImagePreviewWorkspace"><img class="image-preview-photo" id="dishImagePreviewPhoto" alt="صورة الطبق"><div class="image-crop-shade"><div class="image-crop-window" id="dishImageCropWindow"><i class="image-crop-handle nw" data-edge="nw"></i><i class="image-crop-handle ne" data-edge="ne"></i><i class="image-crop-handle sw" data-edge="sw"></i><i class="image-crop-handle se" data-edge="se"></i></div></div></div>
+    <div class="image-preview-workspace" id="dishImagePreviewWorkspace"><img class="image-preview-photo" id="dishImagePreviewPhoto" alt="صورة الطبق"><div class="image-crop-shade"><div class="image-crop-window" id="dishImageCropWindow"><i class="image-crop-handle n" data-edge="n"></i><i class="image-crop-handle s" data-edge="s"></i><i class="image-crop-handle e" data-edge="e"></i><i class="image-crop-handle w" data-edge="w"></i><i class="image-crop-handle nw" data-edge="nw"></i><i class="image-crop-handle ne" data-edge="ne"></i><i class="image-crop-handle sw" data-edge="sw"></i><i class="image-crop-handle se" data-edge="se"></i></div></div></div>
     <div class="image-preview-controls">
       <button type="button" class="image-preview-icon delete" id="dishImagePreviewDelete" aria-label="حذف الصورة" title="حذف الصورة"><svg viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m4 4v6m6-6v6"/></svg></button>
       <button type="button" class="image-preview-icon" id="dishImagePreviewClose" aria-label="إغلاق الصورة" title="إغلاق"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
@@ -2786,10 +2791,10 @@ function ensureDishImagePreview(){
   const resetCrop=()=>{
     cropZoom=1;panX=0;panY=0;applyImageTransform();
     const b=photo.getBoundingClientRect(), w=workspace.getBoundingClientRect();
-    const size=Math.max(40,Math.min(b.width,b.height)*.68);
-    win.style.width=size+'px';win.style.height=size+'px';
-    win.style.left=(b.left-w.left+(b.width-size)/2)+'px';
-    win.style.top=(b.top-w.top+(b.height-size)/2)+'px';
+    const width=Math.max(48,b.width*.72),height=Math.max(48,b.height*.72);
+    win.style.width=width+'px';win.style.height=height+'px';
+    win.style.left=(b.left-w.left+(b.width-width)/2)+'px';
+    win.style.top=(b.top-w.top+(b.height-height)/2)+'px';
   };
   start.addEventListener('click',()=>{card.classList.add('cropping');requestAnimationFrame(()=>{resetCrop();requestAnimationFrame(()=>{positionCropActions();});});});
   overlay.querySelector('#dishCropCancel').addEventListener('click',()=>{card.classList.remove('cropping','auto-crop');cropZoom=1;panX=0;panY=0;photo.style.transform='';closeDishImagePreview();});
@@ -2800,8 +2805,8 @@ function ensureDishImagePreview(){
     const sx=(left-ir.left)/ir.width*img.naturalWidth, sy=(top-ir.top)/ir.height*img.naturalHeight;
     const sw=(right-left)/ir.width*img.naturalWidth, sh=(bottom-top)/ir.height*img.naturalHeight;
     if(sw<2||sh<2){showToast('حرّك الصورة تحت مربع القص','info');return;}
-    const side=Math.min(sw,sh), c=document.createElement('canvas');c.width=Math.round(side);c.height=Math.round(side);
-    const ctx=c.getContext('2d');ctx.drawImage(img,sx+(sw-side)/2,sy+(sh-side)/2,side,side,0,0,c.width,c.height);
+    const outW=900,outH=Math.max(1,Math.round(outW*sh/sw)),c=document.createElement('canvas');c.width=outW;c.height=outH;
+    const ctx=c.getContext('2d');ctx.drawImage(img,sx,sy,sw,sh,0,0,outW,outH);
     const cropped=c.toDataURL('image/jpeg',.92);
     photo.src=cropped;
     if(dishImageEditor?.hidden) dishImageEditor.hidden.value=cropped;
@@ -2833,12 +2838,15 @@ function ensureDishImagePreview(){
       pinch={distance:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),scale:cropZoom};
       moveDrag=null;
     }else if(pointers.size===1){
-      moveDrag={x:e.clientX,y:e.clientY};
+      const handle=e.target.closest('.image-crop-handle');
+      if(handle){
+        const wr=win.getBoundingClientRect();
+        moveDrag={mode:'resize',edge:handle.dataset.edge,startX:e.clientX,startY:e.clientY,left:wr.left,top:wr.top,right:wr.right,bottom:wr.bottom};
+      }else moveDrag={mode:'move',x:e.clientX,y:e.clientY};
     }
   });
   workspace.addEventListener('pointermove',e=>{
     if(!pointers.has(e.pointerId)) return;
-    const previous=pointers.get(e.pointerId);
     pointers.set(e.pointerId,localPoint(e));
     if(pointers.size>=2 && pinch){
       const pts=[...pointers.values()];
@@ -2846,10 +2854,21 @@ function ensureDishImagePreview(){
       cropZoom=Math.max(1,Math.min(5,pinch.scale*(distance/Math.max(1,pinch.distance))));
       applyImageTransform();clampImageToCrop();return;
     }
-    if(moveDrag){
+    if(!moveDrag)return;
+    if(moveDrag.mode==='move'){
       moveCropWindow(e.clientX-moveDrag.x,e.clientY-moveDrag.y);
-      moveDrag={x:e.clientX,y:e.clientY};
+      moveDrag={...moveDrag,x:e.clientX,y:e.clientY};
+      return;
     }
+    const edge=moveDrag.edge,dx=e.clientX-moveDrag.startX,dy=e.clientY-moveDrag.startY;
+    const pr=photo.getBoundingClientRect(),sr=workspace.getBoundingClientRect();
+    let left=moveDrag.left,top=moveDrag.top,right=moveDrag.right,bottom=moveDrag.bottom;
+    if(edge.includes('w'))left=Math.max(pr.left,Math.min(right-48,moveDrag.left+dx));
+    if(edge.includes('e'))right=Math.min(pr.right,Math.max(left+48,moveDrag.right+dx));
+    if(edge.includes('n'))top=Math.max(pr.top,Math.min(bottom-48,moveDrag.top+dy));
+    if(edge.includes('s'))bottom=Math.min(pr.bottom,Math.max(top+48,moveDrag.bottom+dy));
+    win.style.left=(left-sr.left)+'px';win.style.top=(top-sr.top)+'px';
+    win.style.width=(right-left)+'px';win.style.height=(bottom-top)+'px';
   });
   const endPointer=e=>{
     pointers.delete(e.pointerId);
