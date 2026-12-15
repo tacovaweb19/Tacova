@@ -789,6 +789,12 @@ body.light-mode .image-editor { background:rgba(0,136,0,0.035); border-color:rgb
 .image-crop-stage:not(.has-image) canvas { display:none; }
 .image-crop-stage.has-image canvas { display:block; }
 .image-crop-stage.dragging { cursor:grabbing; }
+.image-crop-stage.is-drop-target { border:2px solid #008974; background:rgba(0,137,116,.1); transform:scale(1.01); }
+.image-drop-hint { position:absolute; inset:0; display:none; align-items:center; justify-content:center; border:3px dashed #008974; border-radius:14px; background:rgba(0,137,116,.14); color:#006b5c; font-weight:900; font-size:15px; pointer-events:none; }
+.image-crop-stage.is-drop-target .image-drop-hint { display:flex; }
+.image-editor-hint { margin:8px 4px 2px; color:var(--muted,#89918d); font-size:11px; line-height:1.7; text-align:center; }
+.image-actions .image-tool-btn { flex:1; }
+.image-actions .image-tool-btn:not(.danger) { color:#008974; border-color:rgba(0,137,116,.28); background:rgba(0,137,116,.07); }
 .image-crop-stage canvas { width:100%; height:100%; display:block; }
 .image-empty-state { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; text-align:center; padding:12px; background:linear-gradient(135deg,rgba(0,137,116,0.035),rgba(255,255,255,0.7)); }
 .image-crop-stage.has-image .image-empty-state { display:none; }
@@ -2375,11 +2381,8 @@ function recalcIds(){
   menu.forEach(sec=>{sec.dishes.forEach(d=>{if(d.id>=nextDishId)nextDishId=d.id+1;});});
 }
 
-function syncToSite(){
-  // حفظ البيانات الكاملة للمشرف
-  db.ref('adminMenu').set(menu);
-  
-  // حفظ نسخة مسطحة للموقع الرئيسي
+async function syncToSite(){
+  // حفظ البيانات الكاملة للمشرف ونسخة الموقع معاً؛ لا نعلن النجاح إلا بعد اكتمال العمليتين.
   const flat=[];
   menu.forEach(sec=>{
     sec.dishes.forEach(d=>{
@@ -2404,7 +2407,9 @@ function syncToSite(){
       });
     });
   });
-  db.ref('menu').set(flat);
+  // تحديث المسارين بعملية واحدة ذرّية لتفادي اختلاف نسخة الإدارة عن نسخة الموقع.
+  await db.ref().update({ adminMenu: menu, menu: flat });
+  return { sections: menu.length, dishes: flat.length };
 }
 
 /* RENDER */
@@ -2595,10 +2600,12 @@ function drawDishImageEditor(){
 
   if(!img){
     stage.classList.remove('has-image');
+    document.getElementById('dishImageEditorBox')?.classList.remove('show-actions');
     return;
   }
 
   stage.classList.add('has-image');
+  document.getElementById('dishImageEditorBox')?.classList.add('show-actions');
   const m=getDishImageMetrics(state,size);
   ctx.drawImage(img,m.x,m.y,m.drawW,m.drawH);
   ctx.strokeStyle='rgba(255,255,255,0.36)';
@@ -2880,6 +2887,46 @@ function closeDishImagePreview(){
   document.body.style.overflow='';
 }
 
+async function prepareDishImageFile(file){
+  const allowed=['image/jpeg','image/png','image/webp'];
+  if(!file || !allowed.includes(file.type)){
+    showToast('اختر صورة بصيغة JPG أو PNG أو WebP','error'); return null;
+  }
+  if(file.size>12*1024*1024){
+    showToast('حجم الصورة كبير. اختر صورة أقل من 12 MB','error'); return null;
+  }
+  try{
+    let bitmap;
+    if('createImageBitmap' in window) bitmap=await createImageBitmap(file);
+    else bitmap=await new Promise((resolve,reject)=>{
+      const tempUrl=URL.createObjectURL(file), img=new Image();
+      img.onload=()=>{URL.revokeObjectURL(tempUrl);resolve(img);};
+      img.onerror=()=>{URL.revokeObjectURL(tempUrl);reject(new Error('image-decode'));};
+      img.src=tempUrl;
+    });
+    const maxSide=1600, ratio=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+    const canvas=document.createElement('canvas');
+    canvas.width=Math.max(1,Math.round(bitmap.width*ratio));
+    canvas.height=Math.max(1,Math.round(bitmap.height*ratio));
+    const ctx=canvas.getContext('2d');
+    if(!ctx) throw new Error('canvas-unavailable');
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    if(typeof bitmap.close==='function') bitmap.close();
+    const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.86));
+    if(!blob) throw new Error('image-compress');
+    return await new Promise((resolve,reject)=>{
+      const reader=new FileReader();
+      reader.onload=()=>resolve(reader.result);
+      reader.onerror=()=>reject(new Error('image-read'));
+      reader.readAsDataURL(blob);
+    });
+  }catch(err){
+    console.error('Dish image processing failed:',err);
+    showToast('تعذر تجهيز الصورة. جرّب صورة أخرى','error'); return null;
+  }
+}
+
 function initDishImageEditor(){
   const canvas=document.getElementById('dishImageCanvas');
   if(!canvas) return;
@@ -2889,6 +2936,7 @@ function initDishImageEditor(){
   const hidden=document.getElementById('f_image');
   const clearBtn=document.getElementById('f_imageClear');
   const addBtn=document.getElementById('f_imageAdd');
+  const changeBtn=document.getElementById('f_imageChange');
   const editorBox=document.getElementById('dishImageEditorBox');
   dishImageEditor={
     canvas, stage, fileInput, urlInput, hidden,
@@ -2897,20 +2945,15 @@ function initDishImageEditor(){
     lastX:0, lastY:0
   };
 
-  fileInput?.addEventListener('change',()=>{
+  fileInput?.addEventListener('change',async()=>{
     const file=fileInput.files && fileInput.files[0];
     if(!file) return;
-    if(!file.type.startsWith('image/')){
-      showToast('اختر ملف صورة صالح', 'error');
-      return;
-    }
-    const reader=new FileReader();
-    reader.onload=()=>{
-      if(urlInput) urlInput.value='';
-      if(hidden) hidden.value=reader.result;
-      loadDishEditorImage(reader.result,'file',false,true);
-    };
-    reader.readAsDataURL(file);
+    const imageData=await prepareDishImageFile(file);
+    if(!imageData){fileInput.value='';return;}
+    if(urlInput) urlInput.value='';
+    if(hidden) hidden.value=imageData;
+    loadDishEditorImage(imageData,'file',false,true);
+    fileInput.value='';
   });
 
   urlInput?.addEventListener('input',()=>{
@@ -2930,8 +2973,27 @@ function initDishImageEditor(){
     if(value) loadDishEditorImage(value,'url',false,true);
   });
 
-  addBtn?.addEventListener('click',()=>fileInput?.click());
+  const chooseDishImage=()=>fileInput?.click();
+  addBtn?.addEventListener('click',chooseDishImage);
+  changeBtn?.addEventListener('click',e=>{e.stopPropagation();chooseDishImage();});
   clearBtn?.addEventListener('click',e=>{e.stopPropagation();clearDishImageEditor(true);editorBox?.classList.remove('show-actions');});
+  ['dragenter','dragover'].forEach(type=>stage?.addEventListener(type,e=>{
+    e.preventDefault();e.stopPropagation();stage.classList.add('is-drop-target');
+  }));
+  ['dragleave','dragend'].forEach(type=>stage?.addEventListener(type,e=>{
+    e.preventDefault();e.stopPropagation();
+    if(!stage.contains(e.relatedTarget))stage.classList.remove('is-drop-target');
+  }));
+  stage?.addEventListener('drop',async e=>{
+    e.preventDefault();e.stopPropagation();stage.classList.remove('is-drop-target');
+    const file=[...(e.dataTransfer?.files||[])].find(f=>['image/jpeg','image/png','image/webp'].includes(f.type));
+    if(!file){showToast('أفلت صورة JPG أو PNG أو WebP','error');return;}
+    const imageData=await prepareDishImageFile(file);
+    if(!imageData)return;
+    if(urlInput)urlInput.value='';
+    if(hidden)hidden.value=imageData;
+    loadDishEditorImage(imageData,'file',false,true);
+  });
   stage?.addEventListener('click',e=>{ if(!dishImageEditor?.img) return; if(e.target.closest('button')) return; openDishImagePreview(); });
 
   let activePointerId=null;
@@ -3117,13 +3179,19 @@ function dishForm(d={}){
       <label>صورة الطبق</label>
       <div class="image-editor" id="dishImageEditorBox">
         <input class="image-file-input" type="file" id="f_imageFile" accept="image/jpeg,image/png,image/webp,image/gif">
-        <div class="image-crop-stage" id="dishImageStage" aria-label="صورة الطبق">
+        <div class="image-crop-stage" id="dishImageStage" aria-label="معاينة صورة الطبق">
           <canvas id="dishImageCanvas" width="320" height="320"></canvas>
           <div class="image-empty-state" id="imageEmptyState">
-            <button type="button" class="image-add-trigger" id="f_imageAdd"><span class="plus">+</span><span>إضافة صورة</span></button>
+            <button type="button" class="image-add-trigger" id="f_imageAdd">
+              <span class="plus">+</span><strong>اختر صورة الطبق</strong>
+              <small>أو اسحب الصورة وأفلتها هنا</small>
+            </button>
           </div>
+          <div class="image-drop-hint" aria-hidden="true">أفلت الصورة هنا</div>
         </div>
+        <p class="image-editor-hint" id="dishImageHint">JPG أو PNG أو WebP · حتى 12 MB. يمكنك تحريك الصورة لتحديد الجزء الظاهر.</p>
         <div class="image-actions" id="f_imageActions">
+          <button type="button" class="image-tool-btn" id="f_imageChange">تغيير الصورة</button>
           <button type="button" class="image-tool-btn danger" id="f_imageClear">حذف الصورة</button>
         </div>
         <input type="hidden" id="f_image" value="${escapeHtml(imageValue)}">
@@ -3220,7 +3288,7 @@ function openSizesEditor(){
   requestAnimationFrame(()=>ov.classList.add('show'));
 }
 
-function handleSave(){
+async function handleSave(){
   if(currentModal==='notifSound'){ saveNotifSound(); closeModal(); return; }
   if(currentModal==='addSection'){
     const name=document.getElementById('f_secName').value.trim();
@@ -3233,7 +3301,6 @@ function handleSave(){
     const sec=menu.find(s=>s.id===editTarget);
     sec.name =document.getElementById('f_secName').value.trim() ||sec.name;
     sec.emoji=document.getElementById('f_secEmoji').value.trim()||sec.emoji;
-    showToast('تم تعديل القسم بنجاح','success');
   } else if(currentModal==='addDish'){
     const name=document.getElementById('f_name').value.trim();
     if(!name){showToast('أدخل اسم الطبق','error');return;}
@@ -3248,7 +3315,6 @@ function handleSave(){
       desc :document.getElementById('f_desc').value.trim(),
       emoji:'🍽️',
       image});
-    showToast('تمت إضافة الطبق بنجاح','success');
   } else if(currentModal==='editDish'){
     const sec=menu.find(s=>s.id===editTarget.secId);
     const dish=sec.dishes.find(d=>d.id===editTarget.dishId);
@@ -3259,7 +3325,6 @@ function handleSave(){
     if(!dish.price&&dish.sizesEnabled) dish.price=fmtDZ(Math.min(...dish.sizes.map(z=>z.price)));
     dish.desc =document.getElementById('f_desc').value.trim();
     dish.image=getDishImageValue();
-    showToast('تم تعديل الطبق بنجاح','success');
   } else if(currentModal==='editCredentials'){
     const np = document.getElementById('f_newPass').value, np2 = document.getElementById('f_newPass2').value;
     if(np.length < 8){showToast('كلمة المرور قصيرة (8 أحرف على الأقل)','error');return;}
@@ -3271,8 +3336,19 @@ function handleSave(){
       showToast(err && err.code==='auth/requires-recent-login' ? 'سجّل الخروج ثم ادخل من جديد وأعد المحاولة' : 'تعذر تغيير كلمة المرور','error');
     });
   }
-  closeModal(); 
-  if(currentModal !== 'editCredentials') { syncToSite(); renderAll(); }
+  const shouldSync = currentModal !== 'editCredentials';
+  closeModal();
+  if(shouldSync) {
+    try {
+      await syncToSite();
+      renderAll();
+      showToast('تم حفظ التغييرات بنجاح','success');
+    } catch(error) {
+      console.error('handleSave failed:', error);
+      showToast('تم تعديل البيانات محلياً لكن تعذر حفظها في قاعدة البيانات. أعد المحاولة.','error');
+      renderAll();
+    }
+  }
 }
 
 /* CONFIRM DELETE */
@@ -3297,14 +3373,14 @@ function confirmDeleteSection(id){
   const sec=menu.find(s=>s.id===id);
   showConfirm('حذف القسم',
     `سيتم حذف قسم "${sec.name}" وجميع أطباقه (${sec.dishes.length} طبق). هذا الإجراء لا يمكن التراجع عنه.`,
-    ()=>{menu=menu.filter(s=>s.id!==id);syncToSite();showToast('تم حذف القسم','info');renderAll();});
+    async ()=>{menu=menu.filter(s=>s.id!==id);renderAll();try{await syncToSite();showToast('تم حذف القسم وحفظ التغييرات','success');}catch(error){console.error(error);showToast('تعذر حفظ حذف القسم في قاعدة البيانات','error');}});
 }
 
 function confirmDeleteDish(secId,dishId){
   const sec=menu.find(s=>s.id===secId);
   const dish=sec.dishes.find(d=>d.id===dishId);
   showConfirm('حذف الطبق',`هل تريد حذف "${dish.name}" من قسم "${sec.name}"؟`,
-    ()=>{sec.dishes=sec.dishes.filter(d=>d.id!==dishId);syncToSite();showToast('تم حذف الطبق','info');renderAll();});
+    async ()=>{sec.dishes=sec.dishes.filter(d=>d.id!==dishId);renderAll();try{await syncToSite();showToast('تم حذف الطبق وحفظ التغييرات','success');}catch(error){console.error(error);showToast('تعذر حفظ حذف الطبق في قاعدة البيانات','error');}});
 }
 
 /* RESET ORDERS */
@@ -3321,9 +3397,18 @@ function confirmResetOrders(){
 }
 
 /* SAVE ALL */
-function saveAll(){
-  syncToSite();
-  showToast('تم حفظ جميع التغييرات بنجاح في قاعدة البيانات','success');
+async function saveAll(){
+  const buttons = [...document.querySelectorAll('[onclick*="saveAll"]')];
+  buttons.forEach(button => { button.disabled = true; button.setAttribute('aria-busy', 'true'); });
+  try {
+    const result = await syncToSite();
+    showToast(`تم حفظ القائمة بنجاح (${result.dishes} طبق)`,'success');
+  } catch (error) {
+    console.error('saveAll failed:', error);
+    showToast('تعذر حفظ القائمة. تحقق من اتصالك وصلاحيات قاعدة البيانات ثم حاول مجدداً.','error');
+  } finally {
+    buttons.forEach(button => { button.disabled = false; button.removeAttribute('aria-busy'); });
+  }
 }
 
 /* TOAST */
