@@ -540,6 +540,7 @@ body.light-mode .toast.info    { background: #ffffff; color:#4A6800; border-colo
 @keyframes boxIn { from { opacity:0; transform:translateY(40px) scale(.96); } to { opacity:1; transform:translateY(0) scale(1); } }
 .login-logo { text-align:center; margin-bottom:38px; }
 .form-group { margin-bottom:20px; }
+.form-group { display:block; clear:both; }
 .form-group label { display:block; font-size:12px; font-weight:700; color:var(--accent-light); margin-bottom:8px; letter-spacing:1.5px; text-transform:uppercase; }
 .input-wrap { position:relative; }
 .input-wrap input {
@@ -550,6 +551,8 @@ body.light-mode .toast.info    { background: #ffffff; color:#4A6800; border-colo
 }
 .input-wrap input::placeholder { color: #aaaaaa; }
 .input-wrap input:focus { border-color:#4A6800; background:rgba(90,130,0,0.02); box-shadow:0 0 0 3px rgba(90,130,0,0.1); }
+#usernameInput { direction:ltr; text-align:left; }
+#passwordInput { direction:rtl; text-align:right; }
 .pw-input { padding-left:46px !important; }
 .eye-btn {
   position:absolute; left:12px; top:50%; transform:translateY(-50%);
@@ -1275,6 +1278,16 @@ body.dark-mode ::selection { background:#E0A636; color:#071B19; }
 .ord-qbtn{flex:0 0 50px;display:grid;place-items:center;border-radius:12px;border:1px solid var(--border);background:var(--bg-card);text-decoration:none;font-size:20px}
 .ord-qbtn.wa{background:#25D366;border-color:#25D366}
 .ord-body{padding:14px 16px 16px;background:rgba(0,0,0,.025)}
+.ord-location-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.ord-location-btn{min-height:58px;border-radius:16px;border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;gap:9px;text-decoration:none;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;transition:.2s ease}
+.ord-location-btn.map{background:linear-gradient(135deg,#087568,#0b8d7d);border-color:#087568;color:#fff;box-shadow:0 8px 18px rgba(8,117,104,.18)}
+.ord-location-btn.qr{background:linear-gradient(135deg,#f39a1d,#d98010);border-color:#f39a1d;color:#fff;box-shadow:0 8px 18px rgba(243,154,29,.18)}
+.ord-location-btn:hover{transform:translateY(-1px);filter:brightness(1.03)}
+.ord-location-icon{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.18);font-size:16px}
+.ord-no-location{padding:12px;border-radius:12px;text-align:center;color:var(--text-muted);background:rgba(128,128,128,.07);font-size:13px;font-weight:700}
+.ord-card{position:relative}
+.ord-card::after{content:"";position:absolute;left:12px;right:12px;bottom:0;height:1px;background:repeating-linear-gradient(90deg,var(--border) 0 8px,transparent 8px 14px);pointer-events:none}
+@media (max-width:480px){.ord-location-actions{grid-template-columns:1fr}.ord-location-btn{min-height:54px}}
 .empty-state{padding:36px 18px;border-radius:20px}
 .ord-reset{display:block;margin:28px auto 8px;background:none;border:0;color:#c0392b;font:700 13px inherit;font-family:inherit;opacity:.75;cursor:pointer;text-decoration:underline}
 /* رسائل متراكبة: الأحدث في الأمام والأقدم خلفها بإزاحة بسيطة */
@@ -1819,9 +1832,6 @@ html.drawer-lock, html.drawer-lock body{overflow:hidden!important}
         </div>
         <div class="ord2-tools">
           <button class="ord-btn" id="pauseOrdersBtn" type="button" onclick="toggleOrdersPaused()"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg><span>إيقاف الطلبات مؤقتاً</span></button>
-          <button class="ord-icon-btn" type="button" aria-label="تحديث" onclick="this.classList.add('spin');setTimeout(()=>this.classList.remove('spin'),700);loadOrders()">
-            <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-          </button>
         </div>
         <div class="ord-stats" id="ordersStats"></div>
         <div class="ord-controls">
@@ -2337,7 +2347,6 @@ function orderCardHtml(o){
   const address=String(o.address||o.location||'غير محدد');
   const code=o.code||String(o.firebaseKey).slice(-5).toUpperCase();
   const mc=address.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
-  const copyText=(address.match(/\(([^)]+)\)/)||[])[1]||address;
   const wa=/^0[5-7]\d{8}$/.test(phone)?`https://wa.me/213${phone.slice(1)}?text=${encodeURIComponent('السلام عليكم '+name+'، بخصوص طلبك #'+code+' من TACOVA')}`:'';
   const time=o.timestamp?new Date(Number(o.timestamp)).toLocaleTimeString('fr-FR',{timeZone:'Africa/Algiers',hour:'2-digit',minute:'2-digit'}):'';
   const list=Array.isArray(o.items)?o.items:Object.values(o.items||{});
@@ -2354,9 +2363,14 @@ function orderCardHtml(o){
     </button>
     ${(next||phone)?`<div class="ord-quick">${next?`<button type="button" class="ord-next" data-act="next" data-next="${next[0]}">${next[1]}</button>`:''}${phone?`<a class="ord-qbtn" href="tel:${escapeHtml(phone)}" aria-label="اتصال">📞</a>`:''}${wa?`<a class="ord-qbtn wa" target="_blank" rel="noopener" href="${wa}" aria-label="واتساب">💬</a>`:''}</div>`:''}
     <div class="ord-body" ${openOrders.has(o.firebaseKey)?'':'hidden'}>
-      <div class="ord-row"><span class="lbl">العنوان</span><span>${escapeHtml(address)}</span>
-        <button type="button" class="ord-btn" data-act="copy" data-text="${escapeHtml(copyText)}">نسخ</button>
-        ${mc?`<button type="button" class="ord-btn" data-lat="${escapeHtml(mc[1])}" data-lng="${escapeHtml(mc[2])}" data-code="${escapeHtml(code)}" onclick="showOrderQR(this)">QR</button>`:''}</div>
+      ${mc?`<div class="ord-location-actions">
+        <a class="ord-location-btn map" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mc[1]+','+mc[2])}">
+          <span class="ord-location-icon">📍</span><span>الموقع على الخريطة</span>
+        </a>
+        <button type="button" class="ord-location-btn qr" data-lat="${escapeHtml(mc[1])}" data-lng="${escapeHtml(mc[2])}" data-code="${escapeHtml(code)}" onclick="showOrderQR(this)">
+          <span class="ord-location-icon">▦</span><span>كود بار</span>
+        </button>
+      </div>`:'<div class="ord-no-location">لا يوجد موقع للزبون</div>'}
       <div class="ord-foot">
         <button type="button" class="ord-btn danger" data-act="del">حذف</button>
       </div>
@@ -2398,8 +2412,6 @@ function renderOrders(){
     } else if(b.dataset.act==='next'){
       const key=b.closest('.ord-card').dataset.key; b.disabled=true;
       db.ref('orders/'+key+'/status').set(b.dataset.next).then(()=>showToast('تم تحديث حالة الطلب','success')).catch(()=>{ b.disabled=false; showToast('تعذر تحديث الحالة','error'); });
-    } else if(b.dataset.act==='copy'){
-      navigator.clipboard.writeText(b.dataset.text||'').then(()=>showToast('تم نسخ العنوان','success')).catch(()=>showToast('فشل النسخ','error'));
     } else if(b.dataset.act==='del'){
       const key=b.closest('.ord-card').dataset.key;
       showConfirm('حذف الطلب','هل تريد حذف هذا الطلب نهائياً؟',()=>{
