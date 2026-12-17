@@ -17,6 +17,14 @@
             zoom: { key: 'tcZoom', min: 85, max: 120 },
             font: { key: 'tcFontScale', min: 85, max: 130 }
         };
+        var DESKTOP_ZOOM = 120;
+        var desktopQuery = window.matchMedia('(min-width: 769px)');
+        var FONT_FAMILIES = {
+            default: null,
+            cairo: "'Cairo', sans-serif",
+            tahoma: "Tahoma, Arial, sans-serif",
+            arial: "Arial, Helvetica, sans-serif"
+        };
         var STEP = 5, DEF = 100;
         var ratio = 0;   // وحدات getBoundingClientRect لكل px في CSS (تُقاس عند أول استعمال)
 
@@ -29,10 +37,16 @@
             try { return fix(name, localStorage.getItem(OPTS[name].key)); } catch (e) { return DEF; }
         }
         var state = { zoom: load('zoom'), font: load('font') };
+        try {
+            var savedFontFamily = localStorage.getItem('tcFontFamily');
+            state.fontFamily = Object.prototype.hasOwnProperty.call(FONT_FAMILIES, savedFontFamily) ? savedFontFamily : 'default';
+        } catch (e) {
+            state.fontFamily = 'default';
+        }
 
-        function zoom() { return state.zoom / 100; }
+        function zoom() { return (desktopQuery.matches ? DESKTOP_ZOOM : state.zoom) / 100; }
         function scale() {
-            if (state.zoom === DEF) return 1;
+            if (zoom() === 1) return 1;
             if (!ratio) {
                 var probe = document.createElement('div');
                 probe.style.cssText = 'position:fixed;left:0;top:0;width:100px;height:1px;visibility:hidden;pointer-events:none';
@@ -63,22 +77,33 @@
             else { root.style.setProperty('--fs-scale', state.font / 100); root.setAttribute('data-fs', state.font); }
         }
 
+        function applyFontFamily() {
+            var family = FONT_FAMILIES[state.fontFamily];
+            ['--font-body', '--font-heading'].forEach(function (property) {
+                if (family) root.style.setProperty(property, family);
+                else root.style.removeProperty(property);
+            });
+        }
+
         /* طريقة واحدة على كل الأجهزة: zoom من CSS، ووحدات vh و vw في الملف مقسومة على ‎--pg-zoom */
         function applyZoom() {
             ratio = 0;
-            if (state.zoom === DEF) { root.style.zoom = ''; root.style.removeProperty('--pg-zoom'); root.removeAttribute('data-pg'); }
-            else { root.style.zoom = zoom(); root.style.setProperty('--pg-zoom', zoom()); root.setAttribute('data-pg', state.zoom); }
+            var zoomValue = desktopQuery.matches ? DESKTOP_ZOOM : state.zoom;
+            if (zoomValue === DEF) { root.style.zoom = ''; root.style.removeProperty('--pg-zoom'); root.removeAttribute('data-pg'); }
+            else { root.style.zoom = zoom(); root.style.setProperty('--pg-zoom', zoom()); root.setAttribute('data-pg', zoomValue); }
         }
 
         function syncControls() {
             Object.keys(OPTS).forEach(function (name) {
                 var o = OPTS[name];
                 document.querySelectorAll('[data-dsp="' + name + '"]').forEach(function (input) {
-                    input.value = state[name];
-                    paint(input, state[name], o);
+                    var value = name === 'zoom' && desktopQuery.matches ? DESKTOP_ZOOM : state[name];
+                    input.value = value;
+                    paint(input, value, o);
                 });
             });
-            var isDefault = state.zoom === DEF && state.font === DEF;
+            document.querySelectorAll('[data-font-family]').forEach(function (select) { select.value = state.fontFamily; });
+            var isDefault = state.font === DEF && state.fontFamily === 'default' && (desktopQuery.matches || state.zoom === DEF);
             document.querySelectorAll('[data-dsp-reset]').forEach(function (b) { b.disabled = isDefault; });
         }
 
@@ -101,8 +126,26 @@
             syncControls();
         }
 
+        function setFontFamily(value) {
+            if (!Object.prototype.hasOwnProperty.call(FONT_FAMILIES, value)) {
+                console.error('Unsupported font family:', value);
+                return;
+            }
+            if (value === state.fontFamily) return;
+            state.fontFamily = value;
+            try { localStorage.setItem('tcFontFamily', value); } catch (e) {}
+            applyFontFamily();
+            syncControls();
+        }
+
         applyFont();
         applyZoom();
+        applyFontFamily();
+        desktopQuery.addEventListener('change', function () {
+            applyZoom();
+            syncControls();
+            window.dispatchEvent(new Event('resize'));
+        });
 
         document.addEventListener('input', function (e) {
             var name = e.target.getAttribute && e.target.getAttribute('data-dsp');
@@ -112,13 +155,18 @@
             else paint(e.target, fix(name, e.target.value), OPTS[name]);
         });
         document.addEventListener('change', function (e) {
+            if (e.target.matches && e.target.matches('[data-font-family]')) {
+                setFontFamily(e.target.value);
+                return;
+            }
             var name = e.target.getAttribute && e.target.getAttribute('data-dsp');
             if (name) set(name, e.target.value);
         });
         document.addEventListener('click', function (e) {
             if (!e.target.closest || !e.target.closest('[data-dsp-reset]')) return;
             set('font', DEF);
-            set('zoom', DEF);
+            setFontFamily('default');
+            if (!desktopQuery.matches) set('zoom', DEF);
         });
         document.addEventListener('DOMContentLoaded', syncControls);
     })();
@@ -2023,10 +2071,14 @@ body.dark-mode .tsm-head{border-bottom-color:rgba(0,91,86,.15)}
 .tsm-footer{padding:18px 22px;border-top:1px solid var(--border-subtle);flex-shrink:0}
 body.dark-mode .tsm-footer{border-top-color:rgba(0,91,86,.15)}
 .tsm-group{margin-top:16px}
-/* Divider line between one setting and the next (appearance | language) */
+/* Divider between settings categories */
 .tsm-group + .tsm-group{margin-top:16px;padding-top:16px;border-top:1px solid #DDE8E0}
 body.dark-mode .tsm-group + .tsm-group{border-top-color:rgba(143,169,161,.28)}
 .tsm-label{font-size:calc(1rem * var(--fs-scale, 1));font-weight:800;color:var(--text-muted);margin-bottom:2px}
+.tsm-section-label{display:flex;align-items:center;gap:10px;margin:0 0 10px;color:var(--text-primary);font-size:calc(.94rem * var(--fs-scale, 1));font-weight:900;line-height:1.35}
+.tsm-section-label i{display:grid;place-items:center;flex:0 0 30px;width:30px;height:30px;border-radius:10px;background:linear-gradient(145deg,rgba(0,91,86,.12),rgba(243,154,29,.16));color:#06756b;font-size:13px}
+body.dark-mode .tsm-section-label i{background:rgba(243,154,29,.14);color:#f3b443}
+.tsm-field-label{display:block;margin:12px 0 4px;color:var(--text-secondary);font-size:calc(.9rem * var(--fs-scale, 1));font-weight:800}
 /* Option rows: label on one side, radio circle on the other (list style) */
 .tsm-seg,.tsm-langs{display:flex;flex-direction:column;gap:0}
 .tsm-opt{font-family:inherit;font-size:calc(1.1rem * var(--fs-scale, 1));font-weight:700;width:100%;padding:13px 2px;border:none;border-radius:12px;background:transparent;color:var(--text-primary);cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:start;min-height:52px;transition:opacity .2s ease;-webkit-tap-highlight-color:transparent}
@@ -2931,7 +2983,7 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
             </div>
             <div class="tsm-body">
             <div class="tsm-group">
-                <div class="tsm-label">المظهر</div>
+                <h4 class="tsm-label tsm-section-label"><i class="fas fa-moon" aria-hidden="true"></i><span>المظهر</span></h4>
                 <div class="ta-setting-row">
                     <div class="ta-setting-copy"><strong>الوضع الداكن</strong><small>تبديل مظهر الموقع بين الفاتح والداكن.</small></div>
                     <button type="button" class="ta-switch" data-theme-toggle role="switch" aria-checked="false" aria-label="الوضع الداكن"><span></span></button>
@@ -2939,8 +2991,8 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
             </div>
 
             <div class="tsm-group">
-                <div class="tsm-label">العرض</div>
-                <div class="dsp-row">
+                <h4 class="tsm-label tsm-section-label"><i class="fas fa-desktop" aria-hidden="true"></i><span>العرض</span></h4>
+                <div class="dsp-row dsp-zoom-row">
                     <div class="dsp-head"><strong>تكبير الشاشة</strong><output dir="ltr" data-no-i18n>100%</output></div>
                     <div class="dsp-slider">
                         <i class="fas fa-search-minus" aria-hidden="true"></i>
@@ -2956,23 +3008,38 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
                         <i class="fas fa-font dsp-big" aria-hidden="true"></i>
                     </div>
                 </div>
+                <label class="tsm-label tsm-field-label" for="tsmFontFamily">نوع الخط</label>
+                <div class="tsm-choice-wrap">
+                    <span class="tsm-choice-icon" aria-hidden="true"><i class="fas fa-font"></i></span>
+                    <select class="tsm-font-select" id="tsmFontFamily" data-font-family data-no-i18n>
+                        <option value="default">الافتراضي</option>
+                        <option value="cairo">Cairo</option>
+                        <option value="tahoma">Tahoma</option>
+                        <option value="arial">Arial</option>
+                    </select>
+                    <i class="fas fa-chevron-down tsm-choice-arrow" aria-hidden="true"></i>
+                </div>
                 <button type="button" class="dsp-reset" data-dsp-reset><i class="fas fa-undo" aria-hidden="true"></i> <span>إعادة الضبط</span></button>
             </div>
 
             <div class="tsm-group">
-                <div class="tsm-label">المساعد الذكي</div>
-                <div class="ta-setting-row">
-                    <div class="ta-setting-copy"><strong>تفعيل المساعد الذكي</strong><small>إظهار أو إخفاء زر المساعد في الموقع.</small></div>
-                    <button type="button" class="ta-switch" data-ta-toggle role="switch" aria-checked="true" aria-label="تفعيل المساعد الذكي"><span></span></button>
+                <label class="tsm-label tsm-section-label" for="tsmLanguage"><i class="fas fa-language" aria-hidden="true"></i><span>اللغة</span></label>
+                <div class="tsm-choice-wrap">
+                    <span class="tsm-choice-icon" aria-hidden="true"><i class="fas fa-globe"></i></span>
+                    <select class="tsm-font-select" id="tsmLanguage" data-language-select data-no-i18n>
+                        <option value="ar">العربية</option>
+                        <option value="en">English</option>
+                        <option value="fr">Français</option>
+                    </select>
+                    <i class="fas fa-chevron-down tsm-choice-arrow" aria-hidden="true"></i>
                 </div>
             </div>
 
             <div class="tsm-group">
-                <div class="tsm-label">اللغة</div>
-                <div class="tsm-chips">
-                    <button type="button" class="tsm-chip" data-lang="ar" data-no-i18n aria-label="العربية">AR</button>
-                    <button type="button" class="tsm-chip" data-lang="en" data-no-i18n aria-label="English">EN</button>
-                    <button type="button" class="tsm-chip" data-lang="fr" data-no-i18n aria-label="Français">FR</button>
+                <h4 class="tsm-label tsm-section-label"><i class="fas fa-robot" aria-hidden="true"></i><span>المساعد الذكي</span></h4>
+                <div class="ta-setting-row">
+                    <div class="ta-setting-copy"><strong>تفعيل المساعد الذكي</strong><small>إظهار أو إخفاء زر المساعد في الموقع.</small></div>
+                    <button type="button" class="ta-switch" data-ta-toggle role="switch" aria-checked="true" aria-label="تفعيل المساعد الذكي"><span></span></button>
                 </div>
             </div>
             </div>
@@ -3078,7 +3145,7 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
     <section class="section book-page" id="settings" aria-labelledby="spTitle"><div class="section-inner"><div class="section-header"><span class="section-tag">خصّص تجربتك</span><h2 class="section-title" id="spTitle">الإعدادات</h2><div class="section-divider"></div></div>
         <div class="delivery-form-card settings-page-card" id="settingsPage">
             <div class="tsm-group">
-                <div class="tsm-label">المظهر</div>
+                <h4 class="tsm-label tsm-section-label"><i class="fas fa-moon" aria-hidden="true"></i><span>المظهر</span></h4>
                 <div class="ta-setting-row">
                     <div class="ta-setting-copy"><strong>الوضع الداكن</strong><small>تبديل مظهر الموقع بين الفاتح والداكن.</small></div>
                     <button type="button" class="ta-switch" data-theme-toggle role="switch" aria-checked="false" aria-label="الوضع الداكن"><span></span></button>
@@ -3086,8 +3153,8 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
             </div>
 
             <div class="tsm-group">
-                <div class="tsm-label">العرض</div>
-                <div class="dsp-row">
+                <h4 class="tsm-label tsm-section-label"><i class="fas fa-desktop" aria-hidden="true"></i><span>العرض</span></h4>
+                <div class="dsp-row dsp-zoom-row">
                     <div class="dsp-head"><strong>تكبير الشاشة</strong><output dir="ltr" data-no-i18n>100%</output></div>
                     <div class="dsp-slider">
                         <i class="fas fa-search-minus" aria-hidden="true"></i>
@@ -3103,23 +3170,38 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
                         <i class="fas fa-font dsp-big" aria-hidden="true"></i>
                     </div>
                 </div>
+                <label class="tsm-label tsm-field-label" for="settingsFontFamily">نوع الخط</label>
+                <div class="tsm-choice-wrap">
+                    <span class="tsm-choice-icon" aria-hidden="true"><i class="fas fa-font"></i></span>
+                    <select class="tsm-font-select" id="settingsFontFamily" data-font-family data-no-i18n>
+                        <option value="default">الافتراضي</option>
+                        <option value="cairo">Cairo</option>
+                        <option value="tahoma">Tahoma</option>
+                        <option value="arial">Arial</option>
+                    </select>
+                    <i class="fas fa-chevron-down tsm-choice-arrow" aria-hidden="true"></i>
+                </div>
                 <button type="button" class="dsp-reset" data-dsp-reset><i class="fas fa-undo" aria-hidden="true"></i> <span>إعادة الضبط</span></button>
             </div>
 
             <div class="tsm-group">
-                <div class="tsm-label">المساعد الذكي</div>
-                <div class="ta-setting-row">
-                    <div class="ta-setting-copy"><strong>تفعيل المساعد الذكي</strong><small>إظهار أو إخفاء زر المساعد في الموقع.</small></div>
-                    <button type="button" class="ta-switch" data-ta-toggle role="switch" aria-checked="true" aria-label="تفعيل المساعد الذكي"><span></span></button>
+                <label class="tsm-label tsm-section-label" for="settingsLanguage"><i class="fas fa-language" aria-hidden="true"></i><span>اللغة</span></label>
+                <div class="tsm-choice-wrap">
+                    <span class="tsm-choice-icon" aria-hidden="true"><i class="fas fa-globe"></i></span>
+                    <select class="tsm-font-select" id="settingsLanguage" data-language-select data-no-i18n>
+                        <option value="ar">العربية</option>
+                        <option value="en">English</option>
+                        <option value="fr">Français</option>
+                    </select>
+                    <i class="fas fa-chevron-down tsm-choice-arrow" aria-hidden="true"></i>
                 </div>
             </div>
 
             <div class="tsm-group">
-                <div class="tsm-label">اللغة</div>
-                <div class="tsm-chips">
-                    <button type="button" class="tsm-chip" data-lang="ar" data-no-i18n aria-label="العربية">AR</button>
-                    <button type="button" class="tsm-chip" data-lang="en" data-no-i18n aria-label="English">EN</button>
-                    <button type="button" class="tsm-chip" data-lang="fr" data-no-i18n aria-label="Français">FR</button>
+                <h4 class="tsm-label tsm-section-label"><i class="fas fa-robot" aria-hidden="true"></i><span>المساعد الذكي</span></h4>
+                <div class="ta-setting-row">
+                    <div class="ta-setting-copy"><strong>تفعيل المساعد الذكي</strong><small>إظهار أو إخفاء زر المساعد في الموقع.</small></div>
+                    <button type="button" class="ta-switch" data-ta-toggle role="switch" aria-checked="true" aria-label="تفعيل المساعد الذكي"><span></span></button>
                 </div>
             </div>
         </div>
@@ -4925,6 +5007,7 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
     'العرض': ['Display', 'Affichage'],
     'تكبير الشاشة': ['Screen zoom', "Zoom de l'écran"],
     'حجم الخط': ['Font size', 'Taille du texte'],
+    'نوع الخط': ['Font family', 'Police de caractères'],
     'إعادة الضبط': ['Reset', 'Réinitialiser'],
     'تم تغيير اللغة': ['Language changed', 'Langue modifiée'],
     'الرئيسية': ['Home', 'Accueil'],
@@ -5135,7 +5218,7 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
         if (lab) lab.textContent = next === 'light' ? 'غيّر إلى الوضع الفاتح' : 'غيّر إلى الوضع الداكن';
       }
     });
-    document.querySelectorAll('#tsmOverlay [data-lang], #settingsPage [data-lang]').forEach(function (b) { var on = b.dataset.lang === lg; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+    document.querySelectorAll('#tsmOverlay [data-language-select], #settingsPage [data-language-select]').forEach(function (select) { select.value = lg; });
   }
 
   function setTheme(mode) {
@@ -5186,14 +5269,14 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
   document.getElementById('tsmClose').addEventListener('click', closeModal);
   overlay.addEventListener('click', function (e) { if (e.target === overlay) closeModal(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && overlay.classList.contains('open')) closeModal(); });
-  /* ===== التحكم الفوري: زر واحد للمظهر + اختصارات اللغات (في النافذة وفي صفحة الإعدادات) ===== */
+  /* ===== التحكم الفوري: المظهر واللغة (في النافذة وفي صفحة الإعدادات) ===== */
   [overlay, document.getElementById('settingsPage')].forEach(function (box) {
     if (!box) return;
     box.querySelectorAll('[data-theme-toggle]').forEach(function (b) {
       b.addEventListener('click', function () { setTheme(currentTheme() === 'dark' ? 'light' : 'dark'); });
     });
-    box.querySelectorAll('[data-lang]').forEach(function (b) {
-      b.addEventListener('click', function () { if (b.dataset.lang !== lang) setLang(b.dataset.lang); });
+    box.querySelectorAll('[data-language-select]').forEach(function (select) {
+      select.addEventListener('change', function () { if (select.value !== lang) setLang(select.value); });
     });
   });
   (function () {
@@ -5606,6 +5689,25 @@ html body .tsm-card .tsm-footer { padding-bottom: 18px !important; }
     html body .cart-sidebar #btnCheckout,
     html body .tsm-card #tsmApply { min-height: 38px !important; height: 38px !important; padding-top: 0 !important; padding-bottom: 0 !important; }
     html body .tsm-card .tsm-body { padding-bottom: 8px !important; }
+}
+
+@media (min-width: 769px) {
+    :root {
+        --tp-modal-h: min(460px, calc(calc(78vh / var(--pg-zoom, 1)) - 32px));
+    }
+    html body .cart-sidebar,
+    html body .tsm-card {
+        width: min(760px, calc(92vw / var(--pg-zoom, 1))) !important;
+        max-width: calc(92vw / var(--pg-zoom, 1)) !important;
+    }
+    html body .cart-sidebar.active {
+        transform: translate(-50%, -50%) scale(1) rotateX(0deg) !important;
+    }
+}
+@supports (height: 100dvh) {
+    @media (min-width: 769px) {
+        :root { --tp-modal-h: min(460px, calc(calc(78dvh / var(--pg-zoom, 1)) - 32px)); }
+    }
 }
 
 /* ---- زر «عرض السلة»: فوق الشريط السفلي بفراغ ثابت ---- */
@@ -7200,9 +7302,11 @@ body.dark-mode .footer .footer-tt i { color: #fff; }
 #ta-launcher:after{content:"";position:absolute;right:5px;top:5px;width:11px;height:11px;border:2px solid white;border-radius:50%;background:#39d98a}
 #ta-shell{position:fixed;z-index:2000000;right:22px;bottom:100px;width:min(430px,calc(calc(100vw / var(--pg-zoom, 1)) - 28px));height:min(690px,calc(calc(100dvh / var(--pg-zoom, 1)) - 125px));display:none;flex-direction:column;overflow:hidden;border-radius:26px;border:1px solid #d9e5df;background:#f7faf8;color:#183b36;box-shadow:0 28px 90px #001f1d45;font-family:inherit;direction:rtl}
 #ta-shell.ta-open{display:flex;animation:taEnter .24s ease-out}
-@keyframes taEnter{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes taEnter{from{opacity:0}to{opacity:1}}
 #ta-shade{position:fixed;inset:0;z-index:1999990;background:#001d1b66;display:none;backdrop-filter:blur(2px)}
 #ta-shade.ta-open{display:block}
+html.ta-assistant-open,body.ta-assistant-open{height:100%;overflow:hidden!important;overscroll-behavior:none}
+#ta-shade{touch-action:none;overscroll-behavior:none}
 .ta-top{padding:15px 16px;background:linear-gradient(115deg,#034943,#087d72);color:white;display:flex;align-items:center;gap:11px}
 .ta-brandmark{width:45px;height:45px;display:grid;place-items:center;border-radius:15px;background:#ffffff1c;border:1px solid #ffffff2b;flex:none}
 .ta-brandmark svg{width:29px;height:29px}
@@ -7214,7 +7318,7 @@ body.dark-mode .footer .footer-tt i { color: #fff; }
 .ta-intro{padding:15px 16px 11px;background:#fff;border-bottom:1px solid #e8efeb}
 .ta-intro b{display:block;font-size:calc(.94rem * var(--fs-scale, 1));color:#123f39}
 .ta-intro p{margin:4px 0 0;color:#71837c;font-size:calc(.78rem * var(--fs-scale, 1));line-height:1.55}
-#ta-thread{flex:1;overflow:auto;overscroll-behavior:contain;padding:16px 13px 18px;display:flex;flex-direction:column;gap:12px;background:radial-gradient(ellipse at 0 0,#dff3ec99,transparent 55%),#f5f8f6;scroll-behavior:smooth}
+#ta-thread{flex:1;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:16px 13px 18px;display:flex;flex-direction:column;gap:12px;background:radial-gradient(ellipse at 0 0,#dff3ec99,transparent 55%),#f5f8f6;scroll-behavior:smooth}
 .ta-row{display:flex;align-items:flex-end;gap:7px;max-width:94%}
 .ta-row.ta-user{align-self:flex-start;flex-direction:row-reverse}
 .ta-avatar{width:25px;height:25px;flex:none;border-radius:9px;background:#dcefe8;color:#07675e;display:grid;place-items:center;font-size:calc(12px * var(--fs-scale, 1));font-weight:900}
@@ -7278,8 +7382,8 @@ body.dark-mode #ta-cartbar{background:#49391d;color:#ffe6b1;border-color:#66502b
 <section id="ta-shell" role="dialog" aria-modal="false" aria-label="مساعد TACOVA الذكي" data-no-i18n>
  <header class="ta-top">
   <div class="ta-brandmark"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M24 7v5M17 12h14a9 9 0 0 1 9 9v11a8 8 0 0 1-8 8H16a8 8 0 0 1-8-8V21a9 9 0 0 1 9-9Z" stroke="white" stroke-width="2.5"/><circle cx="18" cy="25" r="2.7" fill="#F4B64D"/><circle cx="30" cy="25" r="2.7" fill="#F4B64D"/><path d="M18 32q6 5 12 0" stroke="white" stroke-width="2.5" stroke-linecap="round"/><circle cx="24" cy="6" r="2" fill="#F4B64D"/></svg></div>
-  <div class="ta-brand"><strong>TACOVA Assistant</strong><small><i class="ta-live"></i><span id="ta-status">مساعدك لاختيار وجبتك</span></small></div>
-  <button class="ta-iconbtn" id="ta-new" type="button" aria-label="بدء محادثة جديدة" title="بدء محادثة جديدة"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12Z"/><path d="M12 9v6M9 12h6"/></svg><span>جديدة</span></button>
+  <div class="ta-brand"><strong>مساعد TACOVA</strong><small><i class="ta-live"></i><span id="ta-status">مساعدك لاختيار وجبتك</span></small></div>
+  <button class="ta-iconbtn" id="ta-new" type="button" aria-label="بدء محادثة جديدة" title="بدء محادثة جديدة"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12Z"/><path d="M12 9v6M9 12h6"/></svg><span>محادثة جديدة</span></button>
   <button class="ta-iconbtn" id="ta-close" type="button" aria-label="إغلاق" title="إغلاق"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
  </header>
   <main id="ta-thread" aria-live="polite"></main>
@@ -7301,6 +7405,291 @@ body.dark-mode #ta-cartbar{background:#49391d;color:#ffe6b1;border-color:#66502b
  </svg></span>
 </button>
 <style id="ta-v4-css">#ta-shell .ta-compose{padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))}#ta-shell .ta-quick[hidden]{display:none!important}#ta-shell .ta-suggestions{flex:none;align-self:center;width:calc(100% - 8px);margin:2px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:54px;gap:8px}#ta-shell .ta-suggestion{display:flex;align-items:center;justify-content:flex-start;gap:8px;height:54px;min-height:0;padding:0 11px;text-align:right;line-height:1.3;font-size:calc(.8rem * var(--fs-scale, 1));overflow:hidden}#ta-shell .ta-suggestion span{flex:none;margin:0;font-size:calc(1.25rem * var(--fs-scale, 1));line-height:1}#ta-shell .ta-top{gap:9px}#ta-shell .ta-iconbtn{width:40px;height:40px;flex:none;border-radius:14px;border:1px solid #ffffff38;background:linear-gradient(160deg,#ffffff30,#ffffff12);box-shadow:inset 0 1px 0 #ffffff26,0 3px 8px #00000022;display:inline-flex;align-items:center;justify-content:center;padding:0;font-family:inherit}#ta-shell #ta-new{width:auto;padding:0 12px 0 13px;gap:7px;font-size:calc(12.5px * var(--fs-scale, 1));font-weight:800;white-space:nowrap}#ta-shell #ta-new svg{color:#F4B64D;flex:none}#ta-shell #ta-close:hover{background:#e5484d66;border-color:#ffffff55}#ta-shell #ta-close:active{background:#e5484d99}#ta-shell button,#ta-launcher{-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .14s cubic-bezier(.2,.8,.3,1.2),filter .14s,box-shadow .14s,background-color .14s}#ta-shell button:not(:disabled):active{transform:scale(.92);filter:brightness(.92)}#ta-shell .ta-suggestion:active{transform:scale(.96)}#ta-shell #ta-send:not(:disabled):active{transform:scale(.88) rotate(-8deg)}#ta-shell .ta-add:active{transform:scale(.8)}#ta-shell #ta-new:active svg{transform:rotate(90deg);transition:transform .2s}@media(hover:hover){#ta-shell .ta-iconbtn:hover{filter:brightness(1.12)}}@media(prefers-reduced-motion:reduce){#ta-shell button:active{transform:none!important}}#ta-shell .ta-bubble{white-space:normal;overflow-wrap:anywhere}#ta-shell .ta-bubble p{margin:0 0 .45em}#ta-shell .ta-bubble p:last-child{margin:0}#ta-shell .ta-bubble .ta-h{font-weight:800}#ta-shell .ta-bubble ul,#ta-shell .ta-bubble ol{margin:.3em 0;padding-inline-start:1.3em}#ta-shell .ta-bubble code{background:#0001;padding:0 4px;border-radius:4px}</style>
+<style id="tacova-assistant-interface-v3">
+#ta-shell {
+    right: 24px;
+    bottom: 96px;
+    width: min(460px, calc(calc(100vw / var(--pg-zoom, 1)) - 32px));
+    border: 1px solid rgba(0, 91, 86, .16);
+    border-radius: 28px;
+    background: #fbfaf6;
+    box-shadow: 0 28px 90px rgba(13, 48, 41, .24), 0 4px 18px rgba(13, 48, 41, .08);
+}
+@media (min-width: 769px) {
+    #ta-shell.ta-desktop-drawer { border-radius: 0; border-top: 0; border-bottom: 0; }
+    #ta-shell.ta-desktop-drawer.ta-side-left {
+        border-right: 1px solid rgba(0, 91, 86, .16);
+        box-shadow: 18px 0 48px rgba(13, 48, 41, .2);
+    }
+    #ta-shell.ta-desktop-drawer.ta-side-right {
+        border-left: 1px solid rgba(0, 91, 86, .16);
+        box-shadow: -18px 0 48px rgba(13, 48, 41, .2);
+    }
+}
+#ta-shade { background: rgba(8, 29, 26, .46); backdrop-filter: blur(5px); }
+#ta-shell .ta-top {
+    position: relative;
+    flex: 0 0 auto;
+    padding: 17px 18px;
+    gap: 12px;
+    background: linear-gradient(125deg, #073f3b 0%, #07695f 58%, #0c8b7b 100%);
+    box-shadow: 0 8px 20px rgba(3, 62, 56, .18);
+}
+#ta-shell .ta-top::after {
+    position: absolute;
+    right: 18px;
+    bottom: 0;
+    left: 18px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(247, 185, 87, .8), transparent);
+    content: "";
+}
+#ta-shell .ta-brandmark {
+    width: 48px;
+    height: 48px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .13);
+    border: 1px solid rgba(255, 255, 255, .24);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+}
+#ta-shell .ta-brandmark svg { width: 30px; height: 30px; }
+#ta-shell .ta-brand strong { font-size: calc(1.08rem * var(--fs-scale, 1)); letter-spacing: .1px; }
+#ta-shell .ta-brand small { margin-top: 5px; color: #d3eee7; font-size: calc(.74rem * var(--fs-scale, 1)); }
+#ta-shell .ta-live { background: #67e8a5; box-shadow: 0 0 0 4px rgba(103, 232, 165, .16); }
+#ta-shell .ta-iconbtn {
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+    border-color: rgba(255, 255, 255, .25);
+    background: rgba(255, 255, 255, .1);
+    box-shadow: none;
+}
+#ta-shell #ta-new {
+    width: auto;
+    height: 42px;
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 12px 0 8px;
+    gap: 8px;
+    border: 1px solid rgba(255, 219, 130, .58);
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, .16), rgba(255, 219, 130, .1));
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 4px 12px rgba(2, 47, 43, .17);
+}
+#ta-shell #ta-new svg { width: 27px; height: 27px; padding: 5px; border-radius: 50%; background: linear-gradient(145deg, #ffe49f, #f5bb55); color: #064e47; flex: none; }
+#ta-shell #ta-new span { display: inline; font-size: calc(.73rem * var(--fs-scale, 1)); font-weight: 800; white-space: nowrap; }
+@media (hover: hover) {
+    #ta-shell #ta-new:hover {
+        transform: translateY(-2px);
+        border-color: rgba(255, 226, 158, .9);
+        background: linear-gradient(135deg, rgba(255, 255, 255, .23), rgba(255, 219, 130, .18));
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22), 0 8px 16px rgba(2, 47, 43, .24);
+    }
+}
+#ta-shell #ta-close { width: 38px; height: 38px; }
+#ta-shell #ta-thread {
+    padding: 14px 17px;
+    gap: 15px;
+    background:
+        radial-gradient(ellipse at 100% 0, rgba(243, 154, 29, .08), transparent 35%),
+        radial-gradient(ellipse at 0 45%, rgba(0, 124, 117, .08), transparent 42%),
+        #f6f7f2;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 91, 86, .24) transparent;
+}
+#ta-shell .ta-row { max-width: 100%; gap: 9px; }
+#ta-shell .ta-avatar {
+    width: 30px;
+    height: 30px;
+    border-radius: 11px;
+    background: linear-gradient(145deg, #08796f, #034b46);
+    color: #fff;
+    box-shadow: 0 4px 10px rgba(3, 75, 70, .2);
+}
+#ta-shell .ta-bubble {
+    max-width: min(100%, 520px);
+    padding: 10px 15px;
+    border: 1px solid #e6ebe3;
+    border-radius: 18px 18px 18px 6px;
+    background: #fff;
+    color: #28443e;
+    box-shadow: 0 5px 16px rgba(18, 54, 46, .06);
+    font-size: calc(.9rem * var(--fs-scale, 1));
+    line-height: 1.65;
+}
+#ta-shell .ta-user .ta-bubble {
+    border: 1px solid rgba(255, 255, 255, .1);
+    border-radius: 18px 18px 6px 18px;
+    background: linear-gradient(135deg, #08796f, #07584f);
+    color: #fff;
+    box-shadow: 0 7px 18px rgba(3, 75, 70, .16);
+}
+#ta-shell .ta-suggestions {
+    align-self: stretch;
+    width: 100%;
+    margin: 3px 0 0;
+    gap: 9px;
+}
+#ta-shell .ta-suggestion {
+    min-height: 58px;
+    height: auto;
+    padding: 8px 11px;
+    border: 1px solid #e1e9e1;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, .88);
+    color: #28564d;
+    box-shadow: 0 4px 12px rgba(19, 61, 51, .04);
+    font-size: calc(.8rem * var(--fs-scale, 1));
+    line-height: 1.4;
+}
+#ta-shell .ta-suggestion span {
+    display: grid;
+    width: 32px;
+    height: 32px;
+    margin: 0;
+    flex: 0 0 32px;
+    place-items: center;
+    border-radius: 11px;
+    background: #f3f5ec;
+    font-size: calc(1.15rem * var(--fs-scale, 1));
+}
+@media (hover: hover) {
+    #ta-shell .ta-suggestion:hover {
+        transform: translateY(-2px);
+        border-color: rgba(0, 124, 117, .35);
+        background: #fff;
+        box-shadow: 0 9px 18px rgba(19, 61, 51, .09);
+    }
+}
+#ta-shell .ta-products { margin-inline: 39px 0; gap: 9px; }
+#ta-shell .ta-product {
+    padding: 10px;
+    border-color: #e4e9df;
+    border-radius: 17px;
+    background: #fff;
+    box-shadow: 0 5px 14px rgba(19, 61, 51, .06);
+}
+#ta-shell .ta-product img,
+#ta-shell .ta-product .ta-emoji { border-radius: 13px; }
+#ta-shell .ta-add {
+    width: 38px;
+    height: 38px;
+    border-radius: 13px;
+    background: linear-gradient(145deg, #0b8176, #07564f);
+    box-shadow: 0 5px 12px rgba(7, 94, 87, .18);
+}
+#ta-shell #ta-cartbar {
+    padding: 12px 16px;
+    border-color: #f0dfbd;
+    background: linear-gradient(100deg, #fff8e9, #fff2d6);
+    color: #68460f;
+}
+#ta-shell #ta-cartbar button { padding: 9px 14px; background: #075e57; }
+#ta-shell .ta-quick {
+    gap: 8px;
+    padding: 11px 14px;
+    background: #fbfaf6;
+}
+#ta-shell .ta-quick button {
+    border-color: #e0e8e1;
+    background: #fff;
+    color: #386258;
+}
+#ta-shell .ta-compose {
+    align-items: flex-end;
+    gap: 9px;
+    padding: 13px 15px 12px;
+    border-color: #e7ebe3;
+    background: #fbfaf6;
+}
+#ta-shell #ta-input {
+    min-height: 48px;
+    max-height: 120px;
+    padding: 12px 15px;
+    border: 1px solid #dfe7df;
+    border-radius: 17px;
+    background: #fff;
+    color: #173d39;
+    box-shadow: inset 0 1px 2px rgba(21, 57, 48, .03);
+}
+#ta-shell #ta-input:focus {
+    border-color: #0b897c;
+    box-shadow: 0 0 0 4px rgba(11, 137, 124, .11);
+}
+#ta-shell #ta-send {
+    width: 48px;
+    height: 48px;
+    border-radius: 16px;
+    background: linear-gradient(145deg, #0b897c, #034b46);
+    box-shadow: 0 7px 15px rgba(7, 94, 87, .22);
+}
+body.dark-mode #ta-shell {
+    border-color: #2b4940;
+    background: #12231f;
+    box-shadow: 0 28px 90px rgba(0, 0, 0, .48), 0 4px 18px rgba(0, 0, 0, .22);
+}
+body.dark-mode #ta-shell .ta-top {
+    background: linear-gradient(125deg, #092f2c 0%, #07574f 58%, #08766b 100%);
+}
+body.dark-mode #ta-shell #ta-thread {
+    background:
+        radial-gradient(ellipse at 100% 0, rgba(243, 154, 29, .08), transparent 35%),
+        radial-gradient(ellipse at 0 45%, rgba(0, 124, 117, .12), transparent 42%),
+        #101e1b;
+}
+body.dark-mode #ta-shell .ta-avatar { background: linear-gradient(145deg, #0b8176, #064940); }
+body.dark-mode #ta-shell .ta-bubble:not(.ta-user .ta-bubble) {
+    border-color: #2b443b;
+    background: #1b302a;
+    color: #e5f2eb;
+    box-shadow: 0 5px 16px rgba(0, 0, 0, .12);
+}
+body.dark-mode #ta-shell .ta-user .ta-bubble {
+    border-color: rgba(255, 255, 255, .08);
+    background: linear-gradient(135deg, #08796f, #07584f);
+    color: #fff;
+}
+body.dark-mode #ta-shell .ta-suggestion {
+    border-color: #2a473d;
+    background: #192e28;
+    color: #d9eee3;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .14);
+}
+body.dark-mode #ta-shell .ta-suggestion span { background: #243d34; }
+body.dark-mode #ta-shell .ta-product {
+    border-color: #2b473c;
+    background: #192e28;
+}
+body.dark-mode #ta-shell .ta-add { background: linear-gradient(145deg, #0b897c, #07564f); }
+body.dark-mode #ta-shell .ta-quick { background: #172c26; }
+body.dark-mode #ta-shell .ta-quick button { border-color: #36564b; background: #10231e; color: #c4e5d8; }
+body.dark-mode #ta-shell .ta-compose { border-color: #29463d; background: #172c26; }
+body.dark-mode #ta-shell #ta-input { border-color: #36564b; background: #10231e; color: #eff8f2; }
+body.dark-mode #ta-shell #ta-input:focus { background: #172c26; }
+body.dark-mode #ta-shell #ta-cartbar { background: #403319; color: #ffe6b1; border-color: #66502b; }
+@media (max-width: 768px) {
+    #ta-shell {
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        border-radius: 25px 25px 0 0;
+    }
+    #ta-shell.ta-anchored { border-width: 1px; border-radius: 25px; }
+    #ta-shell .ta-top { padding: 13px 15px; }
+    #ta-shell #ta-thread { padding: 16px 13px; }
+    #ta-shell .ta-compose { padding: 11px 12px calc(10px + env(safe-area-inset-bottom)); }
+    #ta-shell .ta-suggestion { min-height: 56px; padding-inline: 9px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    #ta-shell.ta-open { animation: none; }
+    #ta-shell .ta-suggestion,
+    #ta-shell #ta-input,
+    #ta-shell #ta-send { transition: none; }
+}
+</style>
 <script id="tacova-assistant-v2-script">
 (function(){
  'use strict';
@@ -7393,10 +7782,37 @@ body.dark-mode #ta-cartbar{background:#49391d;color:#ffe6b1;border-color:#66502b
  }
  function resize(){field.style.height='auto';field.style.height=Math.min(field.scrollHeight,116)+'px';field.style.overflowY=field.scrollHeight>116?'auto':'hidden'}
  function open(on){shell.classList.toggle('ta-open',on);shade.classList.toggle('ta-open',on);if(on){if(enabled())loadAI().catch(()=>{});if(!thread.childElementCount)welcome();updateCart();fitViewport();if(innerWidth>768)field.focus()}else field.blur()}
- function fitViewport(){const v=window.visualViewport;if(!v)return;const kb=Math.max(0,innerHeight-v.height-v.offsetTop);shell.style.setProperty('--ta-kb',kb/window.tcView.zoom()+'px');shell.style.setProperty('--ta-vh',Math.round(v.height*(kb>80?.98:.9)/window.tcView.zoom())+'px');shell.classList.toggle('ta-keyboard',kb>80)}
+ function positionShell(){
+  if(!launcher)return;
+  const view=window.tcView,anchor=view.rect(launcher),width=view.width(),height=view.height(),gap=14,pad=12;
+  shell.style.removeProperty('height');shell.style.removeProperty('max-height');shell.style.removeProperty('width');
+  shell.classList.remove('ta-desktop-drawer','ta-side-left','ta-side-right');
+  if(innerWidth<=768){
+   const visibleTop=window.visualViewport?window.visualViewport.offsetTop/view.zoom():0;
+   const visibleHeight=window.visualViewport?window.visualViewport.height/view.zoom():height;
+   const topLimit=visibleTop+pad,bottomLimit=visibleTop+visibleHeight-pad;
+   const above=Math.max(0,anchor.top-topLimit-gap),below=Math.max(0,bottomLimit-anchor.bottom-gap);
+   const placeAbove=above>=below,available=Math.min(placeAbove?above:below,Math.max(0,visibleHeight-pad*2));
+   const panelHeight=Math.min(view.rect(shell).height,available);
+   shell.style.height=panelHeight+'px';shell.style.maxHeight=panelHeight+'px';
+   shell.style.left='0px';shell.style.right='0px';shell.style.bottom='auto';
+   const top=placeAbove?anchor.top-gap-panelHeight:anchor.bottom+gap;
+   shell.style.top=Math.max(topLimit,Math.min(top,bottomLimit-panelHeight))+'px';
+   shell.classList.add('ta-anchored');
+   return;
+  }
+  shell.classList.remove('ta-anchored');
+  const side=launcher.dataset.side==='left'?'left':'right';
+  shell.classList.add('ta-desktop-drawer','ta-side-'+side);
+  shell.style.width=Math.min(460,width)+'px';
+  shell.style.height=height+'px';shell.style.maxHeight=height+'px';
+  shell.style.left=side==='left'?'0px':'auto';shell.style.right=side==='right'?'0px':'auto';
+  shell.style.top='0px';shell.style.bottom='auto';
+ }
+ function fitViewport(){const v=window.visualViewport;if(v){const kb=Math.max(0,innerHeight-v.height-v.offsetTop);shell.style.setProperty('--ta-kb',kb/window.tcView.zoom()+'px');shell.style.setProperty('--ta-vh',Math.round(v.height*(kb>80?.98:.9)/window.tcView.zoom())+'px');shell.classList.toggle('ta-keyboard',kb>80)}if(shell.classList.contains('ta-open'))positionShell()}
  if(launcher)launcher.onclick=()=>open(!shell.classList.contains('ta-open'));$('ta-close').onclick=()=>open(false);$('ta-new').onclick=()=>{if(!busy)welcome()};shade.onclick=()=>open(false);$('ta-cartgo').onclick=()=>{open(false);if(typeof window.openCart==='function')window.openCart()};
  $('ta-form').addEventListener('submit',e=>{e.preventDefault();ask(field.value)});field.addEventListener('input',resize);field.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(field.value.trim()&&!busy)$('ta-form').requestSubmit()}});if(window.visualViewport)window.visualViewport.addEventListener('resize',fitViewport);
- window.addEventListener('resize',()=>{if(innerWidth>768){shell.classList.remove('ta-keyboard');shell.style.removeProperty('--ta-kb')}});
+ window.addEventListener('resize',()=>{if(innerWidth>768){shell.classList.remove('ta-keyboard');shell.style.removeProperty('--ta-kb')}if(shell.classList.contains('ta-open'))fitViewport()});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&shell.classList.contains('ta-open'))open(false)});
  [shell,shade].forEach(x=>['click','touchstart','touchmove','wheel'].forEach(n=>x.addEventListener(n,e=>e.stopPropagation(),{passive:true})));
  quick();resize();syncToggleUI();
@@ -7487,6 +7903,25 @@ html body .dsp-slider input.dsp-range:focus-visible{outline:2px solid #F39A1D !i
 .dsp-reset:active:not(:disabled){transform:scale(.97)}
 .dsp-reset:disabled{opacity:.4;cursor:default}
 body.dark-mode .dsp-reset{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18)}
+html body .tsm-font-select{-webkit-appearance:none;appearance:none;display:block;width:100%;min-height:44px;margin:6px 0 0;padding:10px 12px;border:1px solid var(--border-subtle) !important;border-radius:12px;background:var(--bg-card-solid) !important;color:var(--text-primary) !important;color-scheme:light;font-family:var(--font-body);font-size:calc(1rem * var(--fs-scale, 1));font-weight:700;cursor:pointer}
+html body .tsm-font-select option{padding:11px 14px;background:var(--bg-card-solid);color:var(--text-primary);font-family:var(--font-body);font-size:calc(.96rem * var(--fs-scale, 1));font-weight:700}
+html body .tsm-font-select option:checked{background:#075e57;color:#fff}
+html body .tsm-font-select option:hover,html body .tsm-font-select option:focus{background:#fff0d6;color:#17463f}
+html body.dark-mode .tsm-font-select{color-scheme:dark}
+html body.dark-mode .tsm-font-select option{background:#17231f;color:#edf6f1}
+html body.dark-mode .tsm-font-select option:checked{background:#08796f;color:#fff}
+html body.dark-mode .tsm-font-select option:hover,html body.dark-mode .tsm-font-select option:focus{background:#2b433a;color:#ffe0a2}
+@supports (appearance:base-select){
+  html body .tsm-font-select{appearance:base-select}
+  html body .tsm-font-select::picker-icon{display:none}
+  html body .tsm-font-select::picker(select){appearance:base-select;margin-block:7px;padding:7px;border:1px solid rgba(0,91,86,.22);border-radius:16px;background:linear-gradient(145deg,#fffdf8,#f2f7f2);box-shadow:0 16px 38px rgba(0,45,41,.22)}
+  html body .tsm-font-select option{display:flex;align-items:center;min-height:44px;padding:10px 13px;border:1px solid transparent;border-radius:11px}
+  html body .tsm-font-select option:hover,html body .tsm-font-select option:focus{border-color:rgba(243,154,29,.48);background:#fff0d6;color:#17463f}
+  html body .tsm-font-select option::checkmark{color:#f3a528}
+  html body.dark-mode .tsm-font-select::picker(select){border-color:rgba(255,255,255,.15);background:linear-gradient(145deg,#1b2823,#111a16);box-shadow:0 18px 42px rgba(0,0,0,.52)}
+  html body.dark-mode .tsm-font-select option:hover,html body.dark-mode .tsm-font-select option:focus{border-color:rgba(243,154,29,.5);background:#2b433a;color:#ffe0a2}
+}
+@media (min-width:769px){.dsp-zoom-row{display:none !important}}
 /* الخريطة تبقى بمقاسها الأصلي عند التكبير حتى يبقى اللمس والدبوس دقيقين */
 html[data-pg] #mapContainer{zoom:calc(1 / var(--pg-zoom))}
 </style>
