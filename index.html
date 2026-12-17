@@ -103,8 +103,6 @@
                 });
             });
             document.querySelectorAll('[data-font-family]').forEach(function (select) { select.value = state.fontFamily; });
-            var isDefault = state.font === DEF && state.fontFamily === 'default' && (desktopQuery.matches || state.zoom === DEF);
-            document.querySelectorAll('[data-dsp-reset]').forEach(function (b) { b.disabled = isDefault; });
         }
 
         /* النسبة المكتوبة + تلوين الجزء المملوء من الشريط */
@@ -161,12 +159,6 @@
             }
             var name = e.target.getAttribute && e.target.getAttribute('data-dsp');
             if (name) set(name, e.target.value);
-        });
-        document.addEventListener('click', function (e) {
-            if (!e.target.closest || !e.target.closest('[data-dsp-reset]')) return;
-            set('font', DEF);
-            setFontFamily('default');
-            if (!desktopQuery.matches) set('zoom', DEF);
         });
         document.addEventListener('DOMContentLoaded', syncControls);
     })();
@@ -3010,28 +3002,23 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
                 </div>
                 <label class="tsm-label tsm-field-label" for="tsmFontFamily">نوع الخط</label>
                 <div class="tsm-choice-wrap">
-                    <span class="tsm-choice-icon" aria-hidden="true"><i class="fas fa-font"></i></span>
                     <select class="tsm-font-select" id="tsmFontFamily" data-font-family data-no-i18n>
                         <option value="default">الافتراضي</option>
                         <option value="cairo">Cairo</option>
                         <option value="tahoma">Tahoma</option>
                         <option value="arial">Arial</option>
                     </select>
-                    <i class="fas fa-chevron-down tsm-choice-arrow" aria-hidden="true"></i>
                 </div>
-                <button type="button" class="dsp-reset" data-dsp-reset><i class="fas fa-undo" aria-hidden="true"></i> <span>إعادة الضبط</span></button>
             </div>
 
             <div class="tsm-group">
                 <label class="tsm-label tsm-section-label" for="tsmLanguage"><i class="fas fa-language" aria-hidden="true"></i><span>اللغة</span></label>
                 <div class="tsm-choice-wrap">
-                    <span class="tsm-choice-icon" aria-hidden="true"><i class="fas fa-globe"></i></span>
                     <select class="tsm-font-select" id="tsmLanguage" data-language-select data-no-i18n>
                         <option value="ar">العربية</option>
                         <option value="en">English</option>
                         <option value="fr">Français</option>
                     </select>
-                    <i class="fas fa-chevron-down tsm-choice-arrow" aria-hidden="true"></i>
                 </div>
             </div>
 
@@ -3069,8 +3056,6 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
             </div>
             <a href="#menu" class="btn btn-primary"><i class="fas fa-utensils"></i> اطلب الآن</a>
             <div class="tp-hero-chips">
-                <span class="tp-chip"><i class="fas fa-truck-fast"></i> توصيل سريع</span>
-                <span class="tp-chip"><i class="fas fa-leaf"></i> مكونات طازجة</span>
                 <span class="tp-chip" id="openStatusChip"></span>
             </div>
         </div>
@@ -3172,28 +3157,23 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
                 </div>
                 <label class="tsm-label tsm-field-label" for="settingsFontFamily">نوع الخط</label>
                 <div class="tsm-choice-wrap">
-                    <span class="tsm-choice-icon" aria-hidden="true"><i class="fas fa-font"></i></span>
                     <select class="tsm-font-select" id="settingsFontFamily" data-font-family data-no-i18n>
                         <option value="default">الافتراضي</option>
                         <option value="cairo">Cairo</option>
                         <option value="tahoma">Tahoma</option>
                         <option value="arial">Arial</option>
                     </select>
-                    <i class="fas fa-chevron-down tsm-choice-arrow" aria-hidden="true"></i>
                 </div>
-                <button type="button" class="dsp-reset" data-dsp-reset><i class="fas fa-undo" aria-hidden="true"></i> <span>إعادة الضبط</span></button>
             </div>
 
             <div class="tsm-group">
                 <label class="tsm-label tsm-section-label" for="settingsLanguage"><i class="fas fa-language" aria-hidden="true"></i><span>اللغة</span></label>
                 <div class="tsm-choice-wrap">
-                    <span class="tsm-choice-icon" aria-hidden="true"><i class="fas fa-globe"></i></span>
                     <select class="tsm-font-select" id="settingsLanguage" data-language-select data-no-i18n>
                         <option value="ar">العربية</option>
                         <option value="en">English</option>
                         <option value="fr">Français</option>
                     </select>
-                    <i class="fas fa-chevron-down tsm-choice-arrow" aria-hidden="true"></i>
                 </div>
             </div>
 
@@ -6280,30 +6260,40 @@ html body #hero .hero-stars { display: none !important; }
     html body #hero .hero-content > .btn { min-height: 46px; padding: 10px 20px !important; }
 }
 
-/* شريط الحالة: بطاقة فاخرة (زجاج داكن + إطار ذهبي) */
+/* شريط الحالة: بطاقة زجاجية شفافة تتكيف مع الوضعين الفاتح والداكن */
 .tv-status { display: flex; justify-content: center; align-items: center; margin: 6px 0 0; }
 .tv-status .tp-chip#openStatusChip {
-    --os: #2fd37c; --os-glow: rgba(47,211,124,.55);
+    --os: #19875c; --os-glow: rgba(25,135,92,.32);
     position: relative; display: inline-flex; align-items: center; gap: 12px;
-    padding: 10px 22px 10px 18px; border-radius: 16px; overflow: hidden;
-    background: linear-gradient(135deg, #0b3f3b 0%, #005B56 55%, #0a4a46 100%);
-    border: 1px solid rgba(246,179,75,.55); color: #fff7e6;
-    box-shadow: 0 10px 26px -10px rgba(0,50,46,.6), inset 0 1px 0 rgba(255,255,255,.14), inset 0 0 0 1px rgba(246,179,75,.12);
+    min-width: 0; padding: 10px 18px; border-radius: 17px; overflow: hidden;
+    background: rgba(255,252,246,.62);
+    border: 1px solid rgba(0,91,86,.22); color: var(--text-primary);
+    -webkit-backdrop-filter: blur(16px) saturate(155%); backdrop-filter: blur(16px) saturate(155%);
+    box-shadow: 0 12px 30px rgba(0,55,50,.12), inset 0 1px 0 rgba(255,255,255,.78);
     font-size: calc(.8rem * var(--fs-scale, 1)); font-weight: 700; text-align: start; line-height: 1.25;
 }
+body.dark-mode .tv-status .tp-chip#openStatusChip {
+    --os: #43dc91; --os-glow: rgba(67,220,145,.4);
+    background: rgba(15,35,31,.48); border-color: rgba(176,216,205,.22);
+    box-shadow: 0 14px 32px rgba(0,0,0,.24), inset 0 1px 0 rgba(255,255,255,.1);
+}
+.tv-status .tp-chip#openStatusChip.is-open { background: rgba(40,178,112,.1); border-color: rgba(25,135,92,.34); }
+.tv-status .tp-chip#openStatusChip.is-closed { --os: #d8584b; --os-glow: rgba(216,88,75,.32); background: rgba(216,88,75,.08); border-color: rgba(190,73,62,.3); }
+.tv-status .tp-chip#openStatusChip.is-paused { --os: #bd780d; --os-glow: rgba(189,120,13,.32); background: rgba(246,179,75,.14); border-color: rgba(189,120,13,.34); }
+body.dark-mode .tv-status .tp-chip#openStatusChip.is-open { background: rgba(47,211,124,.1); border-color: rgba(103,232,165,.32); }
+body.dark-mode .tv-status .tp-chip#openStatusChip.is-closed { background: rgba(255,107,87,.1); border-color: rgba(255,150,130,.32); }
+body.dark-mode .tv-status .tp-chip#openStatusChip.is-paused { background: rgba(246,179,75,.12); border-color: rgba(246,179,75,.34); }
 .tv-status .tp-chip#openStatusChip::after {
     content: ''; position: absolute; inset: 0; pointer-events: none;
-    background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.16) 50%, transparent 65%);
+    background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.2) 50%, transparent 65%);
     transform: translateX(-120%); animation: os-shine 5.5s ease-in-out infinite;
 }
-.tv-status .tp-chip#openStatusChip.is-closed { --os: #ff6b57; --os-glow: rgba(255,107,87,.5); background: linear-gradient(135deg, #3a1f1c 0%, #4a2a25 55%, #321b18 100%); border-color: rgba(255,150,130,.45); }
-.tv-status .tp-chip#openStatusChip.is-paused { --os: #F6B34B; --os-glow: rgba(246,179,75,.5); }
 .tv-status .tp-chip#openStatusChip.is-closed::after { animation: none; }
 .os-dot { position: relative; flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--os); box-shadow: 0 0 10px 1px var(--os-glow); }
 .is-open .os-dot::before, .is-paused .os-dot::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--os); opacity: 0; animation: os-ring 2s ease-out infinite; }
-.os-txt { display: flex; flex-direction: column; gap: 2px; }
-.os-txt b { font-size: calc(.95rem * var(--fs-scale, 1)); font-weight: 900; letter-spacing: .2px; color: #fff; }
-.os-txt small { font-size: calc(.72rem * var(--fs-scale, 1)); font-weight: 600; color: #f6d9a0; opacity: .92; }
+.os-txt { display: flex; flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 0; }
+.os-txt b { overflow: hidden; font-size: calc(.95rem * var(--fs-scale, 1)); font-weight: 900; letter-spacing: .2px; color: var(--text-primary); text-overflow: ellipsis; white-space: nowrap; }
+.os-txt small { display: block; overflow: hidden; font-size: calc(.72rem * var(--fs-scale, 1)); font-weight: 600; color: var(--text-secondary); opacity: .92; text-overflow: ellipsis; white-space: nowrap; }
 /* عنوان «تجربة مش نورمال» فوق كاروسل الصور وبحجم أكبر */
 @media (max-width: 768px) {
     html body #hero .hero-content > .hero-title { order: -1 !important; font-size: calc(clamp(2.1rem, calc(10.5vw / var(--pg-zoom, 1)), 2.9rem) * var(--fs-scale, 1)) !important; line-height: 1.15 !important; margin: 0 0 14px !important; }
@@ -6606,7 +6596,11 @@ html.tv-js .tv-reveal.in { opacity: 1; transform: none; }
     (function () {
         var st = $('#tvStatus'), content = $('#hero .hero-content'), chip = $('#openStatusChip');
         if (!st || !content) return;
-        if (chip) st.insertBefore(chip, st.firstChild);   // نفس العنصر: تحدّثه دالة updateOpenStatus الأصلية
+        if (chip) {
+            var chipHost = chip.parentElement;
+            st.insertBefore(chip, st.firstChild);   // نفس العنصر: تحدّثه دالة updateOpenStatus الأصلية
+            if (chipHost && chipHost.classList.contains('tp-hero-chips')) chipHost.remove();
+        }
         var cta = $('#hero .hero-content > .btn');
         if (cta) {
             var row = el('div', 'tv-cta-row');
@@ -7899,10 +7893,6 @@ html body .dsp-slider input.dsp-range::-moz-range-track{height:6px;border-radius
 html body .dsp-slider input.dsp-range::-moz-range-progress{height:6px;border-radius:99px;background:var(--dsp-fill)}
 html body .dsp-slider input.dsp-range::-moz-range-thumb{box-sizing:border-box;width:26px;height:26px;border-radius:50%;background:#fff;border:6px solid var(--dsp-fill);box-shadow:0 3px 9px rgba(0,0,0,.25)}
 html body .dsp-slider input.dsp-range:focus-visible{outline:2px solid #F39A1D !important;outline-offset:2px}
-.dsp-reset{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;margin-top:10px;padding:11px 14px;font-family:inherit;font-size:calc(.92rem * var(--fs-scale, 1));font-weight:800;color:var(--text-primary);background:rgba(0,91,86,.08);border:1.5px solid rgba(0,91,86,.28);border-radius:14px;cursor:pointer;transition:transform .12s ease,opacity .2s ease}
-.dsp-reset:active:not(:disabled){transform:scale(.97)}
-.dsp-reset:disabled{opacity:.4;cursor:default}
-body.dark-mode .dsp-reset{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.18)}
 html body .tsm-font-select{-webkit-appearance:none;appearance:none;display:block;width:100%;min-height:44px;margin:6px 0 0;padding:10px 12px;border:1px solid var(--border-subtle) !important;border-radius:12px;background:var(--bg-card-solid) !important;color:var(--text-primary) !important;color-scheme:light;font-family:var(--font-body);font-size:calc(1rem * var(--fs-scale, 1));font-weight:700;cursor:pointer}
 html body .tsm-font-select option{padding:11px 14px;background:var(--bg-card-solid);color:var(--text-primary);font-family:var(--font-body);font-size:calc(.96rem * var(--fs-scale, 1));font-weight:700}
 html body .tsm-font-select option:checked{background:#075e57;color:#fff}
@@ -7914,7 +7904,7 @@ html body.dark-mode .tsm-font-select option:hover,html body.dark-mode .tsm-font-
 @supports (appearance:base-select){
   html body .tsm-font-select{appearance:base-select}
   html body .tsm-font-select::picker-icon{display:none}
-  html body .tsm-font-select::picker(select){appearance:base-select;margin-block:7px;padding:7px;border:1px solid rgba(0,91,86,.22);border-radius:16px;background:linear-gradient(145deg,#fffdf8,#f2f7f2);box-shadow:0 16px 38px rgba(0,45,41,.22)}
+  html body .tsm-font-select::picker(select){appearance:base-select;position-area:bottom;position-try-fallbacks:none;margin-block:7px;padding:7px;max-height:min(45vh,320px);overflow:auto;border:1px solid rgba(0,91,86,.22);border-radius:16px;background:linear-gradient(145deg,#fffdf8,#f2f7f2);box-shadow:0 16px 38px rgba(0,45,41,.22)}
   html body .tsm-font-select option{display:flex;align-items:center;min-height:44px;padding:10px 13px;border:1px solid transparent;border-radius:11px}
   html body .tsm-font-select option:hover,html body .tsm-font-select option:focus{border-color:rgba(243,154,29,.48);background:#fff0d6;color:#17463f}
   html body .tsm-font-select option::checkmark{color:#f3a528}
