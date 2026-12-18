@@ -2341,6 +2341,22 @@ function dayLabel(key){
 }
 const NEXT_STEP={ new:['preparing','بدء التحضير'], preparing:['delivering','خرج للتوصيل'], delivering:['done','تم التسليم'] };
 
+function updateOrderStatus(key,status){
+  const order=orders.find(o=>o.firebaseKey===key);
+  const updates={};
+  updates['orders/'+key+'/status']=status;
+  if(order && /^[0-9a-f]{24}$/.test(String(order.trackingId||''))) updates['orderTracking/'+order.trackingId+'/status']=status;
+  return db.ref().update(updates);
+}
+
+function deleteOrderRecord(key){
+  const order=orders.find(o=>o.firebaseKey===key);
+  const updates={};
+  updates['orders/'+key]=null;
+  if(order && /^[0-9a-f]{24}$/.test(String(order.trackingId||''))) updates['orderTracking/'+order.trackingId]=null;
+  return db.ref().update(updates);
+}
+
 function orderCardHtml(o){
   const st=o.status||'new', key=escapeHtml(o.firebaseKey);
   const name=o.customer||o.name||'غير معروف', phone=String(o.phone||o.phoneNumber||'').replace(/\s/g,'');
@@ -2401,7 +2417,7 @@ function renderOrders(){
   list.addEventListener('change',e=>{
     const sel=e.target.closest('[data-act="status"]'); if(!sel) return;
     const key=sel.closest('.ord-card').dataset.key;
-    db.ref('orders/'+key+'/status').set(sel.value).then(()=>showToast('تم تحديث حالة الطلب','success')).catch(()=>showToast('تعذر تحديث الحالة','error'));
+    updateOrderStatus(key,sel.value).then(()=>showToast('تم تحديث حالة الطلب','success')).catch(()=>showToast('تعذر تحديث الحالة','error'));
   });
   list.addEventListener('click',e=>{
     const b=e.target.closest('[data-act]'); if(!b) return;
@@ -2411,11 +2427,11 @@ function renderOrders(){
       b.setAttribute('aria-expanded',open); card.querySelector('.ord-body').hidden=!open;
     } else if(b.dataset.act==='next'){
       const key=b.closest('.ord-card').dataset.key; b.disabled=true;
-      db.ref('orders/'+key+'/status').set(b.dataset.next).then(()=>showToast('تم تحديث حالة الطلب','success')).catch(()=>{ b.disabled=false; showToast('تعذر تحديث الحالة','error'); });
+      updateOrderStatus(key,b.dataset.next).then(()=>showToast('تم تحديث حالة الطلب','success')).catch(()=>{ b.disabled=false; showToast('تعذر تحديث الحالة','error'); });
     } else if(b.dataset.act==='del'){
       const key=b.closest('.ord-card').dataset.key;
       showConfirm('حذف الطلب','هل تريد حذف هذا الطلب نهائياً؟',()=>{
-        db.ref('orders/'+key).remove().then(()=>showToast('تم حذف الطلب','info')).catch(()=>showToast('تعذر حذف الطلب','error'));
+        deleteOrderRecord(key).then(()=>showToast('تم حذف الطلب','info')).catch(()=>showToast('تعذر حذف الطلب','error'));
       });
     }
   });
@@ -3449,7 +3465,7 @@ function confirmDeleteDish(secId,dishId){
 /* RESET ORDERS */
 function confirmResetOrders(){
   showConfirm('حذف كافة الطلبيات', 'هل أنت متأكد من حذف جميع الطلبيات نهائياً؟ لا يمكن التراجع عن هذا الإجراء!', () => {
-    db.ref('orders').remove().then(() => {
+    db.ref().update({orders:null,orderTracking:null}).then(() => {
       orders = [];
       renderOrders();
       showToast('تم حذف جميع الطلبيات وإعادة التعيين بنجاح', 'success');
