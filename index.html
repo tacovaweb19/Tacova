@@ -4351,7 +4351,7 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
                 }
         btn.disabled=false;
         btn.innerHTML='<i class="fas fa-paper-plane"></i> تأكيد الطلب';
-    }).catch(err => { console.error('Order submission failed:', err); showToast('تعذّر إرسال الطلب. تحقق من الاتصال وقواعد Firebase ثم حاول مجدداً'); btn.disabled=false; btn.innerHTML='<i class="fas fa-paper-plane"></i> تأكيد الطلب'; });
+    }).catch(err => { console.error('Order submission failed:', err); showToast((err && err.code === 'PERMISSION_DENIED') ? 'تعذّر إرسال الطلب: قواعد Firebase تمنع الكتابة (PERMISSION_DENIED)' : 'تعذّر إرسال الطلب. تحقق من الاتصال وقواعد Firebase ثم حاول مجدداً' + (err && err.code ? ' [' + err.code + ']' : '')); btn.disabled=false; btn.innerHTML='<i class="fas fa-paper-plane"></i> تأكيد الطلب'; });
     });
 
     // ===== NAVBAR LOGIC =====
