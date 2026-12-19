@@ -4977,6 +4977,8 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
             </form>
             <div class="order-tracking-result" id="orderTrackingResult" aria-live="polite" hidden>
                 <div class="tracking-order-ref" id="trackingOrderRef"></div>
+                <p class="tracking-time" id="trackingOrderTime"></p>
+                <button type="button" class="tracking-copy" id="copyTrackingToken" hidden><i class="fas fa-copy" aria-hidden="true"></i> نسخ رمز المتابعة</button>
                 <ol class="tracking-steps" id="trackingSteps">
                     <li data-track-step="new">تم استلام الطلب</li>
                     <li data-track-step="preparing">قيد التحضير</li>
@@ -5004,6 +5006,9 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
     .order-tracking-result { margin-top: 18px; padding: 16px; border-radius: 16px; background: var(--bg-secondary); text-align: start; }
     .tracking-order-ref { margin-bottom: 12px; color: var(--text-secondary); font-size: .86rem; overflow-wrap: anywhere; }
     .tracking-order-ref b { color: var(--text-primary); font-family: monospace; direction: ltr; }
+    .tracking-time { margin: 0 0 10px; color: var(--text-secondary); font-size: .82rem; }
+    .tracking-copy { margin: 0 0 12px; padding: 7px 11px; border: 1px solid var(--border-subtle); border-radius: 10px; background: var(--bg-primary); color: var(--text-primary); font: 700 .82rem var(--font-body); cursor: pointer; }
+    .tracking-copy:hover { border-color: var(--accent); color: var(--accent); }
     .tracking-steps { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
     .tracking-steps li { position: relative; padding: 9px 34px 9px 8px; border-radius: 10px; color: var(--text-muted); font-weight: 700; }
     .tracking-steps li::before { content: ''; position: absolute; inset-inline-start: 10px; top: 50%; width: 10px; height: 10px; transform: translateY(-50%); border: 2px solid currentColor; border-radius: 50%; }
@@ -5022,6 +5027,8 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
         const input = document.getElementById('orderTrackingToken');
         const result = document.getElementById('orderTrackingResult');
         const refLabel = document.getElementById('trackingOrderRef');
+        const copyButton = document.getElementById('copyTrackingToken');
+        const orderTime = document.getElementById('trackingOrderTime');
         const message = document.getElementById('trackingMessage');
         const steps = Array.from(document.querySelectorAll('[data-track-step]'));
         let currentOrder = window.tcOrderTracking || null;
@@ -5037,6 +5044,8 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
         function setMessage(text) {
             result.hidden = false;
             refLabel.textContent = '';
+            copyButton.hidden = true;
+            orderTime.textContent = '';
             message.textContent = text;
             steps.forEach(step => { step.classList.remove('is-done', 'is-current', 'is-cancelled'); step.removeAttribute('aria-current'); });
         }
@@ -5050,6 +5059,7 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
             const labels = { new: 'تم استلام طلبك', preparing: 'يجري تحضير طلبك', delivering: 'طلبك خرج للتوصيل', done: 'تم تسليم طلبك', cancelled: 'تم إلغاء الطلب' };
             const active = ['new', 'preparing', 'delivering', 'done'].indexOf(order.status);
             result.hidden = false;
+            copyButton.hidden = false;
             refLabel.replaceChildren();
             if (currentOrder && currentOrder.token === token && currentOrder.code) {
                 refLabel.appendChild(document.createTextNode('رقم الطلب: '));
@@ -5062,6 +5072,14 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
             reference.dir = 'ltr';
             reference.textContent = token;
             refLabel.appendChild(reference);
+            const createdAt = Number(order.createdAt);
+            const updatedAt = Number(order.updatedAt || order.createdAt);
+            const formatDate = timestamp => Number.isFinite(timestamp) && timestamp > 0
+                ? new Intl.DateTimeFormat('ar-DZ', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Africa/Algiers' }).format(new Date(timestamp))
+                : '';
+            const createdLabel = formatDate(createdAt);
+            const updatedLabel = formatDate(updatedAt);
+            orderTime.textContent = [createdLabel ? 'تاريخ الطلب: ' + createdLabel : '', updatedLabel ? 'آخر تحديث: ' + updatedLabel : ''].filter(Boolean).join(' · ');
             message.textContent = labels[order.status] || 'حالة الطلب غير متاحة حالياً. يرجى التواصل مع المطعم.';
             steps.forEach((step, index) => {
                 step.classList.toggle('is-done', order.status === 'done' || (active > index));
@@ -5120,6 +5138,23 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
         document.getElementById('mobileTrackOrderBtn').addEventListener('click', event => { event.preventDefault(); closeNav(); openTrackingDialog(currentOrder && currentOrder.token); });
         document.getElementById('desktopTrackOrderBtn').addEventListener('click', event => { event.preventDefault(); closeDeskNav(); openTrackingDialog(currentOrder && currentOrder.token); });
         document.getElementById('closeOrderTracking').addEventListener('click', closeTrackingDialog);
+        document.getElementById('copyTrackingToken').addEventListener('click', () => {
+            const token = input.value.trim().toLowerCase();
+            if (!TOKEN_RE.test(token)) {
+                showToast('لا يوجد رمز متابعة صالح لنسخه');
+                return;
+            }
+            if (!navigator.clipboard || !navigator.clipboard.writeText) {
+                showToast('ميزة النسخ غير متاحة في هذا المتصفح');
+                return;
+            }
+            navigator.clipboard.writeText(token)
+                .then(() => showToast('تم نسخ رمز المتابعة'))
+                .catch(error => {
+                    console.error('Could not copy order tracking token:', error);
+                    showToast('تعذّر نسخ الرمز. يمكنك تحديده ونسخه يدوياً');
+                });
+        });
         overlay.addEventListener('click', event => { if (event.target === overlay) closeTrackingDialog(); });
         document.addEventListener('keydown', event => { if (event.key === 'Escape' && !overlay.hidden) closeTrackingDialog(); });
         form.addEventListener('submit', event => { event.preventDefault(); listenForOrder(input.value); });

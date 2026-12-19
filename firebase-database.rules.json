@@ -61,11 +61,14 @@
       "$trackingId": {
         ".read": "auth != null || $trackingId.matches(/^[0-9a-f]{24}$/)",
         ".write": "auth != null || !data.exists()",
-        ".validate": "newData.hasChildren(['status','createdAt']) && newData.numChildren() == 2 && newData.child('status').isString() && (newData.child('status').val() == 'new' || newData.child('status').val() == 'preparing' || newData.child('status').val() == 'delivering' || newData.child('status').val() == 'done' || newData.child('status').val() == 'cancelled') && newData.child('createdAt').isNumber() && (auth != null || (newData.child('status').val() == 'new' && newData.child('createdAt').val() >= now - 60000 && newData.child('createdAt').val() <= now + 60000))",
+        ".validate": "newData.hasChildren(['status','createdAt']) && (newData.numChildren() == 2 || newData.numChildren() == 3) && newData.child('status').isString() && (newData.child('status').val() == 'new' || newData.child('status').val() == 'preparing' || newData.child('status').val() == 'delivering' || newData.child('status').val() == 'done' || newData.child('status').val() == 'cancelled') && newData.child('createdAt').isNumber() && (!newData.child('updatedAt').exists() || newData.child('updatedAt').isNumber()) && (auth != null || (newData.child('status').val() == 'new' && newData.child('createdAt').val() >= now - 60000 && newData.child('createdAt').val() <= now + 60000))",
         "status": {
           ".validate": "newData.isString() && (newData.val() == 'new' || newData.val() == 'preparing' || newData.val() == 'delivering' || newData.val() == 'done' || newData.val() == 'cancelled')"
         },
         "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "updatedAt": {
           ".validate": "newData.isNumber()"
         },
         "$other": {

@@ -2347,7 +2347,10 @@ function updateOrderStatus(key,status){
   const order=orders.find(o=>o.firebaseKey===key);
   const updates={};
   updates['orders/'+key+'/status']=status;
-  if(order && /^[0-9a-f]{24}$/.test(String(order.trackingId||''))) updates['orderTracking/'+order.trackingId+'/status']=status;
+  if(order && /^[0-9a-f]{24}$/.test(String(order.trackingId||''))){
+    updates['orderTracking/'+order.trackingId+'/status']=status;
+    updates['orderTracking/'+order.trackingId+'/updatedAt']=firebase.database.ServerValue.TIMESTAMP;
+  }
   return db.ref().update(updates);
 }
 
