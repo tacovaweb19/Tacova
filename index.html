@@ -3928,9 +3928,17 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
         build(); startAuto(); dotsContainer.classList.add('active'); setTimeout(() => dotsContainer.classList.remove('active'), 2000);
     })();
 
-    // ===== MAP & DELIVERY (MapLibre GL JS + بحث واقعي) =====
-    let map, marker;
-    const MAP_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';   // خريطة متجهية مجانية بدون مفتاح
+    // ===== MAP & DELIVERY (Google Maps when configured, MapLibre fallback) =====
+    // Add a browser-restricted Google Maps JavaScript API key to enable Google Maps.
+    const GOOGLE_MAPS_API_KEY = '';
+    let map, marker, mapProvider = 'maplibre';
+    // ضع مفتاح MapTiler المجاني هنا (cloud.maptiler.com/account/keys) للحصول على شكل شبيه بخرائط غوغل.
+    // إذا تُرك فارغاً تُستخدم الخريطة المجانية القديمة بدون مفتاح.
+    const MAPTILER_KEY = 'JKwkTQOUhFtYos07aQR0';
+    const FREE_STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';   // خريطة متجهية مجانية بدون مفتاح
+    const MAP_STYLE_URL = MAPTILER_KEY.trim()
+        ? 'https://api.maptiler.com/maps/streets-v2/style.json?key=' + encodeURIComponent(MAPTILER_KEY.trim())
+        : FREE_STYLE_URL;
     const GEO = {
         photon: 'https://photon.komoot.io/api/',
         nominatimSearch: 'https://nominatim.openstreetmap.org/search',
@@ -4008,11 +4016,33 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
     }
 
     /* ---------- الموقع المحدد ---------- */
-    function placeMarker(lat, lng) { if (marker) marker.setLngLat([lng, lat]); }
+    function placeMarker(lat, lng) {
+        if (!marker) return;
+        if (mapProvider === 'google') marker.setPosition({ lat: lat, lng: lng });
+        else marker.setLngLat([lng, lat]);
+    }
+    function markerPosition() {
+        if (!marker) return { lat: SETIF_CENTER[0], lng: SETIF_CENTER[1] };
+        if (mapProvider === 'google') {
+            const position = marker.getPosition();
+            return { lat: position.lat(), lng: position.lng() };
+        }
+        return marker.getLngLat();
+    }
+    function moveMapTo(lat, lng, zoom) {
+        if (!map) return;
+        if (mapProvider === 'google') {
+            map.panTo({ lat: lat, lng: lng });
+            if (zoom != null) map.setZoom(zoom);
+        } else {
+            map.flyTo({ center: [lng, lat], zoom: zoom == null ? map.getZoom() : zoom, essential: true });
+        }
+    }
+    function mapZoom() { return map.getZoom(); }
     function resetMapToCenter() {
         if (!map) return;
         placeMarker(SETIF_CENTER[0], SETIF_CENTER[1]);
-        map.flyTo({ center: [SETIF_CENTER[1], SETIF_CENTER[0]], zoom: 13 });
+        moveMapTo(SETIF_CENTER[0], SETIF_CENTER[1], 13);
     }
     function updateLocation(lat, lng, name, pending) {
         const inside = isInsideSetif(lat, lng);
@@ -4057,7 +4087,7 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
     function selectPoint(lat, lng, opts) {
         opts = opts || {};
         placeMarker(lat, lng);
-        if (opts.fly !== false) map.flyTo({ center: [lng, lat], zoom: Math.max(map.getZoom(), opts.zoom || 16), essential: true });
+        if (opts.fly !== false) moveMapTo(lat, lng, Math.max(mapZoom(), opts.zoom || 16));
         if (opts.name) { if (revAbort) revAbort.abort(); updateLocation(lat, lng, opts.name); return; }
         updateLocation(lat, lng, null, isInsideSetif(lat, lng));
         reverseGeocode(lat, lng, updateLocation);
@@ -4156,7 +4186,7 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
         list.setAttribute('role', 'listbox');
         const open = () => { list.classList.add('open'); input.setAttribute('aria-expanded', 'true'); };
         const close = () => { list.classList.remove('open'); input.setAttribute('aria-expanded', 'false'); active = -1; };
-        const ref = () => { const p = marker ? marker.getLngLat() : { lat: SETIF_CENTER[0], lng: SETIF_CENTER[1] }; return [p.lat, p.lng]; };
+        const ref = () => { const p = markerPosition(); return [p.lat, p.lng]; };
 
         function highlight(text, q) {
             const i = text.toLowerCase().indexOf(q.toLowerCase());
@@ -4229,8 +4259,34 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
         document.addEventListener('click', e => { if (!e.target.closest('.autocomplete-wrapper')) close(); });
     }
 
-    /* ---------- تهيئة الخريطة ---------- */
-    function initMap() {
+    function initLocateButton() {
+        document.getElementById('btnLocate').addEventListener('click', function () {
+            const btn = this;
+            if (!navigator.geolocation) { showToast('متصفحك لا يدعم تحديد الموقع'); return; }
+            const origHTML = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>'; btn.disabled = true;
+            navigator.geolocation.getCurrentPosition(
+                function (p) {
+                    btn.innerHTML = origHTML; btn.disabled = false;
+                    const lat = p.coords.latitude, lng = p.coords.longitude;
+                    if (isInsideSetif(lat, lng)) {
+                        selectPoint(lat, lng, { zoom: 17 });
+                        showToast(p.coords.accuracy > 1500 ? '⚠️ دقة الموقع ضعيفة، حرّك الدبوس يدوياً' : '✅ تم تحديد موقعك بنجاح');
+                    } else showToast('⚠️ موقعك خارج نطاق التوصيل (سطيف)');
+                },
+                function (err) {
+                    btn.innerHTML = origHTML; btn.disabled = false;
+                    const msgs = { 1: '❌ تم رفض صلاحية الوصول للموقع. يرجى السماح بالوصول من إعدادات المتصفح', 2: '❌ تعذّر الحصول على الموقع، تحقق من اتصالك', 3: '⏱️ انتهت مهلة تحديد الموقع، حاول مجدداً' };
+                    showToast(msgs[err.code] || '❌ خطأ في تحديد الموقع');
+                },
+                { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+            );
+        });
+    }
+
+    /* ---------- تهيئة خريطة MapLibre الاحتياطية ---------- */
+    function initMapLibre() {
+        mapProvider = 'maplibre';
         const mapEl = document.getElementById('mapContainer');
         if (typeof maplibregl === 'undefined') {
             mapEl.innerHTML = '<div class="map-fallback"><i class="fas fa-triangle-exclamation"></i> تعذّر تحميل الخريطة، تحقق من اتصالك ثم أعد تحميل الصفحة</div>';
@@ -4273,13 +4329,21 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
         marker.on('dragend', () => { el.classList.remove('dragging'); const p = marker.getLngLat(); selectPoint(p.lat, p.lng, { fly: false }); });
         map.on('click', e => selectPoint(e.lngLat.lat, e.lngLat.lng, { fly: false }));
 
-        let usedFallback = false, styleOK = false;
+        let usedFallback = false, styleOK = false, triedFree = (MAP_STYLE_URL === FREE_STYLE_URL);
         const useFallback = (why) => {
-            if (usedFallback) return; usedFallback = true;
+            if (usedFallback) return;
+            if (!triedFree) {   // فشل MapTiler (مفتاح خاطئ مثلاً): جرّب الخريطة المجانية أولاً
+                triedFree = true;
+                console.warn('MapTiler style failed, trying free style:', why);
+                map.setStyle(FREE_STYLE_URL);
+                setTimeout(() => { if (!styleOK && !usedFallback) useFallback('timeout'); }, 8000);
+                return;
+            }
+            usedFallback = true;
             console.warn('vector style failed, using raster fallback:', why);
             map.setStyle(RASTER_STYLE);
         };
-        map.on('style.load', () => { if (usedFallback) { try { addDeliveryZone(); } catch (e) { } } });
+        map.on('style.load', () => { if (usedFallback || triedFree) { try { localizeLabels(); addDeliveryZone(); } catch (e) { } } });
         map.on('load', () => { styleOK = true; try { localizeLabels(); addDeliveryZone(); } catch (e) { console.error('map style setup', e); } });
         map.on('error', e => {
             const msg = String((e && e.error && e.error.message) || e || '');
@@ -4288,31 +4352,109 @@ body.dark-mode .szp-opt b,html[data-theme="dark"] .szp-opt b{color:#F39A1D}
         });
         setTimeout(() => { if (!styleOK && !usedFallback) useFallback('timeout'); }, 8000);
 
-        document.getElementById('btnLocate').addEventListener('click', function () {
-            const btn = this;
-            if (!navigator.geolocation) { showToast('متصفحك لا يدعم تحديد الموقع'); return; }
-            const origHTML = btn.innerHTML;
-            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>'; btn.disabled = true;
-            navigator.geolocation.getCurrentPosition(
-                function (p) {
-                    btn.innerHTML = origHTML; btn.disabled = false;
-                    const lat = p.coords.latitude, lng = p.coords.longitude;
-                    if (isInsideSetif(lat, lng)) {
-                        selectPoint(lat, lng, { zoom: 17 });
-                        showToast(p.coords.accuracy > 1500 ? '⚠️ دقة الموقع ضعيفة، حرّك الدبوس يدوياً' : '✅ تم تحديد موقعك بنجاح');
-                    } else showToast('⚠️ موقعك خارج نطاق التوصيل (سطيف)');
-                },
-                function (err) {
-                    btn.innerHTML = origHTML; btn.disabled = false;
-                    const msgs = { 1: '❌ تم رفض صلاحية الوصول للموقع. يرجى السماح بالوصول من إعدادات المتصفح', 2: '❌ تعذّر الحصول على الموقع، تحقق من اتصالك', 3: '⏱️ انتهت مهلة تحديد الموقع، حاول مجدداً' };
-                    showToast(msgs[err.code] || '❌ خطأ في تحديد الموقع');
-                },
-                { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
-            );
-        });
-
+        initLocateButton();
         initSearch();
         updateLocation(SETIF_CENTER[0], SETIF_CENTER[1], 'سطيف');
+    }
+
+    function loadGoogleMaps() {
+        if (window.google && window.google.maps) return Promise.resolve();
+        return new Promise((resolve, reject) => {
+            const callbackName = '__tacovaGoogleMapsReady';
+            const script = document.createElement('script');
+            window[callbackName] = () => {
+                delete window[callbackName];
+                resolve();
+            };
+            script.async = true;
+            script.onerror = () => {
+                delete window[callbackName];
+                reject(new Error('Google Maps JavaScript API failed to load'));
+            };
+            script.src = 'https://maps.googleapis.com/maps/api/js?key=' + encodeURIComponent(GOOGLE_MAPS_API_KEY.trim())
+                + '&callback=' + callbackName + '&loading=async&language=ar&region=DZ';
+            document.head.appendChild(script);
+        });
+    }
+
+    function initGoogleMap() {
+        const mapEl = document.getElementById('mapContainer');
+        const googleMaps = window.google.maps;
+        const pad = 0.03;
+        const bounds = {
+            north: SETIF_BOUNDS.maxLat + pad,
+            south: SETIF_BOUNDS.minLat - pad,
+            east: SETIF_BOUNDS.maxLng + pad,
+            west: SETIF_BOUNDS.minLng - pad
+        };
+        const restaurantLocation = { lat: 36.19455, lng: 5.41403125 };
+        mapProvider = 'google';
+        map = new googleMaps.Map(mapEl, {
+            center: restaurantLocation,
+            zoom: 15,
+            minZoom: 10,
+            maxZoom: 19,
+            restriction: { latLngBounds: bounds, strictBounds: false },
+            mapTypeControl: false,
+            streetViewControl: false,
+            fullscreenControl: false,
+            clickableIcons: false,
+            gestureHandling: 'greedy'
+        });
+
+        const restaurantInfo = new googleMaps.InfoWindow({
+            content: '<div dir="rtl" style="font-family:Cairo,sans-serif;text-align:right;color:#173D39"><strong>TACOVA 19</strong><div style="margin-top:4px">5CV7+RJF، Boulevard Port Saïd، سطيف</div></div>'
+        });
+        const restaurantMarker = new googleMaps.Marker({
+            map: map,
+            position: restaurantLocation,
+            title: 'TACOVA 19',
+            icon: {
+                url: 'tacova-map-logo.jpg',
+                scaledSize: new googleMaps.Size(48, 48),
+                anchor: new googleMaps.Point(24, 44)
+            }
+        });
+        restaurantMarker.addListener('click', () => restaurantInfo.open({ map: map, anchor: restaurantMarker }));
+
+        marker = new googleMaps.Marker({
+            map: map,
+            position: { lat: SETIF_CENTER[0], lng: SETIF_CENTER[1] },
+            draggable: true,
+            title: 'موقع التوصيل',
+            icon: {
+                path: googleMaps.SymbolPath.CIRCLE,
+                scale: 10,
+                fillColor: '#005B56',
+                fillOpacity: 1,
+                strokeColor: '#FFFCF6',
+                strokeWeight: 4
+            }
+        });
+        marker.addListener('dragend', () => {
+            const position = marker.getPosition();
+            selectPoint(position.lat(), position.lng(), { fly: false });
+        });
+        map.addListener('click', event => {
+            if (event.latLng) selectPoint(event.latLng.lat(), event.latLng.lng(), { fly: false });
+        });
+        map.invalidateSize = () => googleMaps.event.trigger(map, 'resize');
+        if (window.ResizeObserver) new ResizeObserver(() => map.invalidateSize()).observe(mapEl);
+
+        initLocateButton();
+        initSearch();
+        updateLocation(SETIF_CENTER[0], SETIF_CENTER[1], 'سطيف');
+    }
+
+    function initMap() {
+        if (!GOOGLE_MAPS_API_KEY.trim()) {
+            initMapLibre();
+            return;
+        }
+        loadGoogleMaps().then(initGoogleMap).catch(error => {
+            console.error('Google Maps initialization failed; using MapLibre:', error);
+            initMapLibre();
+        });
     }
 
     document.getElementById('deliveryForm').addEventListener('submit',function(e){ e.preventDefault(); const name=document.getElementById('customerName').value.trim(), phone=document.getElementById('customerPhone').value.trim(), addr=document.getElementById('deliveryAddress').value.trim(), notes=document.getElementById('deliveryNotes').value; if(!name||!phone){ showToast('املأ الاسم والهاتف'); return; } if(!isOpenNow()){ showToast('⏱️ المطعم مغلق حالياً، نستقبل الطلبات من 10:00 صباحاً إلى 02:00'); return; } if(ordersPaused){ showToast('⏱️ الطلبات متوقفة مؤقتاً، حاول بعد قليل'); return; } const hp=document.getElementById('hpField'); if(hp && hp.value) return; if(!navigator.onLine || !fbConnected){ showToast('❌ لا يوجد اتصال بالإنترنت، حاول مجدداً'); return; } try { const last = parseInt(localStorage.getItem('lastOrderTs') || '0', 10); if (Date.now() - last < 60000) { showToast('⏱️ انتظر دقيقة قبل إرسال طلب جديد'); return; } } catch (e) {}
