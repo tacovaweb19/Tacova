@@ -45,11 +45,31 @@
         "code": {
           ".validate": "newData.isString() && newData.val().length <= 8"
         },
+        "trackingId": {
+          ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{24}$/)"
+        },
         "timestamp": {
           ".validate": "data.exists() ? newData.val() == data.val() : newData.val() == now"
         },
         "$other": {
           ".validate": "false"
+        }
+      }
+    },
+    "orderTracking": {
+      ".write": "auth != null",
+      "$trackingId": {
+        ".read": "auth != null || $trackingId.matches(/^[0-9a-f]{24}$/)",
+        ".write": "auth != null || !data.exists()",
+        ".validate": "newData.hasChildren(['status','createdAt']) && newData.numChildren() == 2 && newData.child('status').isString() && (newData.child('status').val() == 'new' || newData.child('status').val() == 'preparing' || newData.child('status').val() == 'delivering' || newData.child('status').val() == 'done' || newData.child('status').val() == 'cancelled') && newData.child('createdAt').isNumber() && (auth != null || (newData.child('status').val() == 'new' && newData.child('createdAt').val() == now))",
+        "status": {
+          ".validate": "newData.isString() && (newData.val() == 'new' || newData.val() == 'preparing' || newData.val() == 'delivering' || newData.val() == 'done' || newData.val() == 'cancelled')"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
         }
       }
     }
