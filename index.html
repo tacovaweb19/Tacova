@@ -260,7 +260,11 @@
                 <span class="hero-star">★</span>
                 <span class="hero-star">★</span>
             </div>
-            <a href="#menu" class="btn btn-primary"><i class="fas fa-utensils"></i> اطلب الآن</a>
+            <div class="tc-cta">
+<a href="#menu" class="btn btn-primary" id="tcOrderBtn"><i class="fas fa-utensils"></i> اطلب الآن</a>
+<a href="#menu" class="btn tc-menu-btn"><i class="fas fa-book-open"></i> القائمة</a>
+</div>
+<p class="tc-state" id="tcState" role="status"></p>
             <div class="tp-hero-chips">
                 <span class="tp-chip" id="openStatusChip"></span>
             </div>
@@ -679,5 +683,25 @@ html body .footer .footer-social{display:flex;gap:18px;margin:0!important}
 html body .footer .site-credit{margin:8px 0 0!important;font-size:calc(.75rem * var(--fs-scale,1))}
 @media(max-width:768px){html body .footer{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}}
 </style>
+<style id="tc-cta-css">
+html body #hero#hero .tc-cta{grid-column:1;grid-row:5;display:flex;justify-content:center;gap:12px;width:100%;max-width:420px;justify-self:center}
+html body #hero#hero .tc-cta>.btn{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;margin:0!important;width:auto!important;min-width:0;white-space:nowrap;padding:14px 12px!important}
+html body #hero#hero .tc-cta>.tc-menu-btn{background:#fff!important;color:#005b56!important;border:2px solid #005b56!important}
+html body #hero#hero .tc-cta>#tcOrderBtn.is-off{background:transparent!important;color:var(--text-secondary)!important;border:2px dashed currentColor!important;box-shadow:none!important;opacity:.5;pointer-events:none;cursor:not-allowed}
+html body #hero#hero .tc-state{grid-column:1;grid-row:6;justify-self:center;text-align:center;margin:10px 0 0!important;font-weight:800;font-size:calc(1.1rem * var(--fs-scale,1))}
+html body #hero#hero .tc-state.is-open{color:#16a34a}
+html body #hero#hero .tc-state.is-off{color:#e11d2e}
+html body #hero#hero .tp-hero-chips{display:none!important}
+@media(max-width:768px){html body #hero#hero .hero-content>.tc-cta{order:3}html body #hero#hero .hero-content>.tc-state{order:3;margin:0!important}}
+</style>
+<script>
+(()=>{const sign=document.getElementById('tcSign'),btn=document.getElementById('tcOrderBtn'),st=document.getElementById('tcState');
+if(!sign||!btn||!st)return;
+const sync=()=>{const open=sign.getAttribute('data-state')==='open';
+btn.classList.toggle('is-off',!open);btn.setAttribute('aria-disabled',String(!open));btn.tabIndex=open?0:-1;
+st.textContent=open?'مفتوح':'مغلق';st.className='tc-state '+(open?'is-open':'is-off')};
+btn.addEventListener('click',e=>{if(btn.classList.contains('is-off')){e.preventDefault();e.stopImmediatePropagation()}},true);
+new MutationObserver(sync).observe(sign,{attributes:true,attributeFilter:['data-state']});sync()})();
+</script>
 </body>
 </html>
