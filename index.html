@@ -629,7 +629,7 @@
 
 <style id="tacova-sign-size-gap-final">html body #hero>.tc-sign{--tc-w: 196px !important;margin-bottom:10px!important;transform:translateY(-10px)!important}@media(max-width:768px){html body #hero>.tc-sign{--tc-w: 140px !important}}</style>
 <style id="home-hero-fit">@media (min-width:769px){html body #hero .hero-content{--hh:calc(100dvh / var(--pg-zoom,1) - var(--header-height,72px));height:var(--hh)!important;min-height:0!important;max-height:var(--hh)!important;padding:14px 0!important;box-sizing:border-box;max-width:1120px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:clamp(24px,4vw,64px);align-content:center;row-gap:0}html body #hero .hero-content>.pz-stage{width:min(100%,calc(var(--hh) - 28px))!important;max-width:none!important;max-height:calc(var(--hh) - 28px)!important;justify-self:center;aspect-ratio:1/1}html body #hero .hero-content>.hero-title{font-size:calc(clamp(2.4rem,4.6vw,4.2rem) * var(--fs-scale,1))!important;line-height:1.15;margin:0 0 clamp(8px,1.8vh,16px)!important}html body #hero .hero-content>.hero-subtitle{font-size:calc(clamp(.95rem,1.35vw,1.15rem) * var(--fs-scale,1))!important;line-height:1.7;margin:0 0 clamp(10px,2vh,18px)!important;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}html body #hero .hero-content>.hero-stars{margin:0 0 clamp(10px,2vh,18px)!important;justify-content:flex-start}html body #hero .hero-content>.btn-primary{justify-self:start;margin:0 0 clamp(8px,1.6vh,14px)!important}html body #hero .hero-content>.tp-hero-chips{justify-self:start;margin:0!important}html body #hero{padding-top:0!important}html body #hero>.tc-sign{margin-bottom:0!important}html body #hero .hero-content>.btn-primary{width:auto!important;min-width:min(260px,100%);padding-inline:44px}html body #hero .hero-content{grid-template-rows:1fr repeat(5,auto) 1fr!important}html body #hero .hero-content>.pz-stage{grid-row:1/span 7!important;align-self:center}html body #hero .hero-content>.hero-title{grid-row:2}html body #hero .hero-content>.hero-subtitle{grid-row:3}html body #hero .hero-content>.hero-stars{grid-row:4}html body #hero .hero-content>.btn-primary{grid-row:5;width:fit-content!important;max-width:100%}html body #hero .hero-content>.tp-hero-chips{grid-row:6}}</style><style id="tc-hero-refresh">
-html body .tc-sign{display:none!important}
+html body #tcSign#tcSign#tcSign{display:none!important}
 @property --mx{syntax:"<percentage>";inherits:false;initial-value:30%}
 @property --my{syntax:"<percentage>";inherits:false;initial-value:25%}
 html body #hero{--c1:#ffd58a;--c2:#8fe3d4;--c3:#ffb59e;--b1:#fffaf0;--b2:#eaf6f2;
@@ -649,9 +649,11 @@ background:linear-gradient(100deg,#f59e0b,#ef6c3b 50%,#0ea5a0) bottom/100% 100%;
 border-bottom:.08em solid #f5a524;border-radius:0 0 50% 50%/0 0 .25em .25em}
 @media(min-width:769px){html body #hero .hero-content>h1.hero-title{font-size:calc(clamp(2rem,3.9vw,3.6rem) * var(--fs-scale,1))!important}}
 html body #hero .pz-stage{display:flex;align-items:center;justify-content:center}
-html body #hero .pz-stage .pz-img{width:100%;height:auto;max-height:100%;filter:none;border-radius:0;
--webkit-mask-image:radial-gradient(closest-side,#000 62%,#000c 76%,transparent 100%);
-mask-image:radial-gradient(closest-side,#000 62%,#000c 76%,transparent 100%)}
+html body #hero .pz-stage .pz-img{width:100%;height:auto;max-height:100%;filter:none;border-radius:28px!important;
+-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,#000 9%,#000 91%,transparent);
+mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linear-gradient(transparent,#000 9%,#000 91%,transparent);
+-webkit-mask-composite:source-in;mask-composite:intersect}
+@media(max-width:768px){html body #hero .pz-stage{width:100%!important;max-width:100%!important;max-height:none!important;aspect-ratio:auto!important;height:auto!important}}
 @media(prefers-reduced-motion:reduce){html body #hero{animation:none;transition:none}}
 </style>
 <script>
