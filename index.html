@@ -736,14 +736,17 @@ setTimeout(()=>{b.classList.remove('tp-pressed');busy=false;window.tcShowBookPag
 html body #tcSteps .tc-burger{display:none}
 @media(min-width:769px){
 html body #tcSteps#tcSteps{margin-left:var(--tc-steps-ml,0px)!important;margin-right:auto!important;position:relative}
-html body #tcSteps .tc-burger{display:block;position:absolute;left:calc(100% + 60px);top:50%;transform:translate(45px,-50%) scale(1.22);width:min(800px,calc(100vw - 100% - 100px));height:auto;pointer-events:none}
+html body #tcSteps .tc-burger{display:block;position:absolute;left:100%;top:50%;transform:translateY(-50%) scale(1.08);width:var(--tc-burger-w,600px);height:auto;pointer-events:none}
 }
 </style>
 <script>
-(()=>{const sec=document.getElementById('tcSteps'),logo=document.querySelector('#mobileTopBar .tacova-header-logo img');if(!sec||!logo)return;
-const align=(k)=>{const n=typeof k==='number'?k:0;if(innerWidth<=768||!sec.offsetWidth)return;const l=[...document.querySelectorAll('#mobileTopBar .tacova-header-logo img')].find(i=>i.offsetWidth);if(!l)return;
-const SHIFT=155;const d=l.getBoundingClientRect().left+SHIFT-sec.getBoundingClientRect().left;if(Math.abs(d)>1){sec.style.setProperty('--tc-steps-ml',(parseFloat(getComputedStyle(sec).marginLeft)+d)+'px');if(n<6)requestAnimationFrame(()=>align(n+1))}};
-new ResizeObserver(align).observe(sec);addEventListener('resize',align);addEventListener('load',align);document.querySelectorAll('#mobileTopBar img').forEach(i=>i.addEventListener('load',align))})();
+(()=>{const sec=document.getElementById('tcSteps'),feat=document.getElementById('features');if(!sec||!feat)return;
+const align=(k)=>{const n=typeof k==='number'?k:0;if(innerWidth<=768||!sec.offsetWidth)return;
+const c=[...feat.querySelectorAll('.tv-feat')].map(e=>e.getBoundingClientRect()),st=[...sec.querySelectorAll('.tv-step')].map(e=>e.getBoundingClientRect());if(!c.length||!st.length||!c[0].width)return;
+const left=Math.min(...c.map(r=>r.left)),right=Math.max(...c.map(r=>r.right)),d=left-Math.min(...st.map(r=>r.left));
+if(Math.abs(d)>1){sec.style.setProperty('--tc-steps-ml',(parseFloat(getComputedStyle(sec).marginLeft)+d)+'px');if(n<6){requestAnimationFrame(()=>align(n+1));return}}
+sec.style.setProperty('--tc-burger-w',Math.max(0,right-sec.getBoundingClientRect().right)+'px')};
+const ro=new ResizeObserver(()=>align());ro.observe(sec);ro.observe(feat);addEventListener('resize',align);addEventListener('load',align)})();
 </script>
 <style id="tc-redpin-css">.tc-redpin{width:40px;height:52px;cursor:grab;filter:drop-shadow(0 4px 4px rgba(0,0,0,.35))}.tc-redpin svg{display:block}.tc-redpin.dragging{cursor:grabbing}</style>
 <style id="tc-maptype-css">html body .tc-maptype{position:relative;width:64px;height:64px;margin:10px;padding:0;border:3px solid #fff;border-radius:12px;overflow:hidden;cursor:pointer;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3)}.tc-maptype svg{display:block}.tc-maptype span{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);color:#fff;font:700 10px/1.6 Cairo,sans-serif}</style>
