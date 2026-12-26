@@ -1795,6 +1795,7 @@ html.drawer-lock, html.drawer-lock body{overflow:hidden!important}
     </div>
     
     <div class="admin-drawer-footer">
+      <button class="save-all-btn" onclick="closeAdminDrawer(); importOfficialMenu();">استيراد المنيو الكامل</button>
       <button class="save-all-btn" onclick="saveAll(); closeAdminDrawer();">حفظ التعديلات</button>
       <button class="logout-btn" onclick="doLogout();">خروج</button>
     </div>
@@ -3570,6 +3571,42 @@ window.addEventListener('load', () => {
     });
   }
 });
+</script>
+<script id="officialMenuImport">
+function officialMenu(){
+  const T=[
+  ['سوفلي','🥙','Soufflet ','Poulet:600/1100/1600;Viande:650/1300/1800;Merguez:650/1300/1800;Panaché:650/1300/1800;4 Fromages:650/1300/1800'],
+  ['تاكوس','🌮','Tacos ','Poulet:400/800/1100;Viande:450/900/1200;Mixte:450/900/1200;Merguez:450/900/1200;4 Fromages:500/1000/1300;Crispy:600/1100/1350;TACOVA:650/1100/1400'],
+  ['برجر','🍔','','Burger Classique:400;Cheese Burger:350;Chicken Burger:350;Crispy Burger:500;Duo Burger:500;Burger TACOVA:700'],
+  ['فاهيتا','🌯','Fajitas ','Poulet:500;Viande:550;Merguez:550;Dinde Fumé:600;TACOVA:700'],
+  ['بوتين','🍟','Poutine ','Poulet:500;Viande:550;Merguez:550;4 Fromages:600;Crispy:600;TACOVA:700'],
+  ['الأطباق','🍽️','Plat ','Poulet:650;Viande Hachée:700;Duo:700;Merguez:700;Mariné:700;Escalope Pané:800;Escalope Crème:800;Royal 1 Personne:1000;Royal 2 Personnes:1750'],
+  ['سلطات','🥗','','Salade Cesar:500;Salade de Riz:350;Salade Simple:250;Salade Thon:350;Salade TACOVA:600'],
+  ['بيتزا بالكريمة','🍕','Pizza ','Boisée Poulet:600/1200/1600;Boisée Viande:650/1250/1650;Boisée Merguez:650/1250/1650;Boisée Fumée:650/1250/1650;4 Fromages:650/1250/1650;Boisée Crevettes:850/1500/2000;Chawarma:650/1250/1650;Carnivore:900/1700/2100;TACOVA:1000/1800/2300'],
+  ['بيتزا بالطماطم','🍕','Pizza ','Margherita:350/700/1100;Végétarienne:400/800/1100;Champignon:400/800/1100;Poulet:500/950/1250;Thon:600/1200/1600;Viande:600/1200/1600;Orientale:600/1200/1600;3 Fromages:600/1200/1600;Dinde Fumée:600/1200/1600;4 Saisons:650/1200/1600;Crevettes:900/1800/2000'],
+  ['بيدا','🫓','Pida ','Poulet:550;Viande:600;Merguez:600;4 Fromages:650;Crispy:650;TACOVA:800'],
+  ['عروض','🎁','','Menu Étudiant:400;Menu Enfant:300'],
+  ['إضافات','🧀','Supplément ','Fromages:150;Sauce Gruyère:100;Poulet:150;Viande:150'],
+  ['إضافات البيتزا','➕','Supplément Pizza ','Bordure Fromage:150/300/450;Viande au Choix:150/250/350;Dinde Fumé:200/400/500;Fromages:200/300/400;Crevettes / Anchois:300/400/500']];
+  const desc={'Menu Étudiant':'1 Tacos ou 1 Burger ou 1 Pizza L + Boisson 33 cl','Menu Enfant':'1 Mini Tacos + Jus + Surprise'};
+  const images={};
+  menu.forEach(s=>s.dishes.forEach(d=>{if(d.image)images[d.name]=d.image;}));
+  let id=1000;
+  return T.map(([name,emoji,prefix,list],i)=>({id:i+1,name,emoji,dishes:list.split(';').map(row=>{
+    const [n,p]=row.split(':'), v=p.split('/').map(Number), full=prefix+n;
+    const sizes=v.length>1?['L','XL','XXL'].map((label,k)=>({label,price:v[k]})):[];
+    return {id:++id,name:full,price:fmtDZ(v[0]),sizes,sizesEnabled:sizes.length>0,desc:desc[full]||'',emoji,image:images[full]||''};
+  })}));
+}
+function importOfficialMenu(){
+  showConfirm('استيراد المنيو','سيتم استبدال كل الأطباق الحالية بالمنيو الجديد. متابعة؟',async()=>{
+    const old=menu;
+    try{localStorage.setItem('tacova_menu_backup',JSON.stringify(old));}catch(e){}
+    menu=officialMenu(); activeSecId=null; recalcIds(); renderAll();
+    try{const r=await syncToSite(); showToast('تم نشر '+r.dishes+' طبق','success');}
+    catch(e){console.error(e); menu=old; activeSecId=null; recalcIds(); renderAll(); showToast('تعذر الحفظ، تحقق من الاتصال وتسجيل الدخول','error');}
+  });
+}
 </script>
 </body>
 </html>
