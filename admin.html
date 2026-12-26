@@ -2412,8 +2412,7 @@ function renderOrders(){
   const days=new Map();
   shown.forEach(o=>{ const d=workDay(o.timestamp); if(!days.has(d)) days.set(d,[]); days.get(d).push(o); });
   list.innerHTML=[...days].map(([d,items])=>{
-    const sum=items.filter(o=>o.status!=='cancelled').reduce((t,o)=>t+(Number(o.total)||0),0);
-    return `<section class="ord-day"><h3>${escapeHtml(dayLabel(d))}<span>${items.length} طلب · ${escapeHtml(fmtDZ(sum))}</span></h3>${items.map(orderCardHtml).join('')}</section>`;
+    return `<section class="ord-day"><h3>${escapeHtml(dayLabel(d))}</h3>${items.map(orderCardHtml).join('')}</section>`;
   }).join('');
 }
 

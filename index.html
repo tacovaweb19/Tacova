@@ -750,5 +750,18 @@ const ro=new ResizeObserver(()=>align());ro.observe(sec);ro.observe(feat);addEve
 <style id="tc-maptype-css">html body .tc-maptype{position:relative;width:64px;height:64px;margin:10px;padding:0;border:3px solid #fff;border-radius:12px;overflow:hidden;cursor:pointer;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.3)}.tc-maptype svg{display:block}.tc-maptype span{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);color:#fff;font:700 10px/1.6 Cairo,sans-serif}</style>
 <style id="tc-no-chat-avatar">html body #ta-shell .ta-row .ta-avatar{display:none!important}</style>
 <style id="tc-map-fill">@media(min-width:769px){html body #delivery .delivery-grid{align-items:stretch}html body #delivery .delivery-grid>div:not(.delivery-form-card){display:flex;flex-direction:column}html body #delivery .delivery-grid>div:not(.delivery-form-card)>div:has(>#mapContainer){flex:1;display:flex;flex-direction:column}html body #delivery #mapContainer#mapContainer{flex:1;height:auto!important;min-height:440px}html body #delivery .delivery-grid .selected-location,html body #delivery .delivery-grid>.delivery-form-card{margin-bottom:0}}</style>
+<script id="logoAdminShortcut">
+// ثلاث نقرات متتالية على الشعار تفتح صفحة المشرف
+(function(){
+  let n=0, last=0;
+  document.addEventListener('click',function(e){
+    if(!e.target.closest||!e.target.closest('.tacova-header-logo,.tacova-desktop-logo,.nav-logo'))return;
+    const now=Date.now();
+    n=now-last<600?n+1:1; last=now;
+    if(n===3){ n=0; location.href='admin.html'; }
+  },true);
+})();
+</script>
+<style>.tacova-header-logo,.tacova-desktop-logo,.nav-logo{touch-action:manipulation;user-select:none;-webkit-user-select:none}</style>
 </body>
 </html>
