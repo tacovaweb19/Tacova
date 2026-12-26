@@ -653,15 +653,6 @@ mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent),linea
 @media(max-width:768px){html body #hero .pz-stage{width:100%!important;max-width:100%!important;max-height:none!important;aspect-ratio:auto!important;height:auto!important}}
 @media(prefers-reduced-motion:reduce){html body #hero{animation:none;transition:none}}
 </style>
-<script>
-(()=>{const h=document.getElementById('hero');if(!h||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-let t;const move=e=>{const r=h.getBoundingClientRect();h.classList.add('tc-touch');
-h.style.setProperty('--mx',(e.clientX-r.left)/r.width*100+'%');
-h.style.setProperty('--my',(e.clientY-r.top)/r.height*100+'%');
-clearTimeout(t);t=setTimeout(()=>{h.classList.remove('tc-touch');h.style.removeProperty('--mx');h.style.removeProperty('--my')},4000)};
-h.addEventListener('pointermove',move,{passive:true});h.addEventListener('pointerdown',move,{passive:true});
-h.addEventListener('touchmove',e=>move(e.touches[0]),{passive:true})})();
-</script>
 <style id="tc-mobile-fit">
 @media(max-width:768px){
 html body #hero#hero{min-height:0!important;height:auto!important;padding-top:0!important;justify-content:flex-start!important;align-content:flex-start!important}
@@ -722,5 +713,19 @@ html body #hero#hero.book-page-active>*{flex-shrink:0!important}
 html body #preloader.preloader{background:rgba(255,252,246,.35)!important;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
 html[data-theme=dark] body #preloader.preloader,html body.dark-mode #preloader.preloader{background:rgba(10,15,10,.45)!important}
 </style>
+<style id="tc-no-hero-replay">
+html body.tp-ready #hero .hero-content>.hero-title,
+html body.tp-ready #hero .hero-content>.hero-subtitle{animation:none!important}
+</style>
+<style id="tc-static-bg">
+html body .book-page.book-page.book-page,html body #hero#hero{background:linear-gradient(160deg,#fff4dc 0%,#fffaf0 45%,#dff3ee 100%)!important;animation-name:none!important;transition-property:opacity,transform!important}
+html[data-theme=dark] body .book-page.book-page.book-page,html body.dark-mode .book-page.book-page.book-page,html[data-theme=dark] body #hero#hero,html body.dark-mode #hero#hero{background:linear-gradient(160deg,#241a0c 0%,#0b1418 45%,#08282b 100%)!important}
+html body #hero#hero .tc-menu-btn .tp-ripple{background:rgba(0,91,86,.25)}
+</style>
+<script>
+(()=>{const b=document.querySelector('#hero .tc-menu-btn');if(!b)return;b.setAttribute('data-tc-press','');let busy=false;
+b.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();if(busy)return;busy=true;b.classList.add('tp-pressed');
+setTimeout(()=>{b.classList.remove('tp-pressed');busy=false;window.tcShowBookPage?window.tcShowBookPage('menu'):location.hash='menu'},230)},true)})();
+</script>
 </body>
 </html>
