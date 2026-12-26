@@ -1707,6 +1707,7 @@ html.drawer-lock, html.drawer-lock body{overflow:hidden!important}
   }
 }
 </style>
+<style>.ord-summary{white-space:pre-line!important;overflow:visible!important;text-overflow:clip!important;display:block!important;-webkit-line-clamp:unset!important;line-height:1.8}</style>
 </head>
 <body>
 
@@ -1841,7 +1842,6 @@ html.drawer-lock, html.drawer-lock body{overflow:hidden!important}
           <button type="button" class="ord-chip" data-filter="new">جديد <i></i></button>
           <button type="button" class="ord-chip" data-filter="preparing">قيد التحضير <i></i></button>
           <button type="button" class="ord-chip" data-filter="delivering">في الطريق <i></i></button>
-          <button type="button" class="ord-chip" data-filter="done">تم التسليم <i></i></button>
           <button type="button" class="ord-chip" data-filter="cancelled">ملغي <i></i></button>
         </div>
         <div id="ordersList" class="orders-list">
@@ -2276,7 +2276,7 @@ function loadOrders(){
   db.ref('orders').off('value');
   db.ref('orders').on('value', (snapshot) => {
     const data = snapshot.val() || {};
-    orders = Object.keys(data).filter(k=>data[k] && typeof data[k]==='object').map(key => ({ ...data[key], firebaseKey: key }));
+    orders = Object.keys(data).filter(k=>data[k] && typeof data[k]==='object').map(key => ({ ...data[key], status: data[key].status==='done'?'delivering':data[key].status, firebaseKey: key }));
     orders.sort((a,b)=>(Number(b.timestamp)||0)-(Number(a.timestamp)||0));
     if(knownOrderKeys){
       const fresh=orders.filter(o=>!knownOrderKeys.has(o.firebaseKey));
@@ -2341,7 +2341,7 @@ function dayLabel(key){
   if(key===workDay(Date.now()-86400e3)) return 'أمس';
   return new Date(key+'T12:00:00Z').toLocaleDateString('ar-DZ',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
 }
-const NEXT_STEP={ new:['preparing','بدء التحضير'], preparing:['delivering','خرج للتوصيل'], delivering:['done','تم التسليم'] };
+const NEXT_STEP={ new:['preparing','بدء التحضير'], preparing:['delivering','خرج للتوصيل'] };
 
 function updateOrderStatus(key,status){
   const order=orders.find(o=>o.firebaseKey===key);
@@ -2363,7 +2363,7 @@ function deleteOrderRecord(key){
 }
 
 function orderCardHtml(o){
-  const st=o.status||'new', key=escapeHtml(o.firebaseKey);
+  const st=o.status==='done'?'delivering':(o.status||'new'), key=escapeHtml(o.firebaseKey);
   const name=o.customer||o.name||'غير معروف', phone=String(o.phone||o.phoneNumber||'').replace(/\s/g,'');
   const address=String(o.address||o.location||'غير محدد');
   const code=o.code||String(o.firebaseKey).slice(-5).toUpperCase();
@@ -2371,18 +2371,18 @@ function orderCardHtml(o){
   const wa=/^0[5-7]\d{8}$/.test(phone)?`https://wa.me/213${phone.slice(1)}?text=${encodeURIComponent('السلام عليكم '+name+'، بخصوص طلبك #'+code+' من TACOVA')}`:'';
   const time=o.timestamp?new Date(Number(o.timestamp)).toLocaleTimeString('fr-FR',{timeZone:'Africa/Algiers',hour:'2-digit',minute:'2-digit'}):'';
   const list=Array.isArray(o.items)?o.items:Object.values(o.items||{});
-  const summary=list.filter(i=>i&&(i.name||i.title)).map(i=>(i.qty||i.quantity||1)+'× '+(i.name||i.title)).join('، ') || String(o.cartItems||o.order||o.dishes||o.products||'');
+  const summary=list.filter(i=>i&&(i.name||i.title)).map(i=>(i.qty||i.quantity||1)+'× '+(i.name||i.title)).join('\n') || String(o.cartItems||o.order||o.dishes||o.products||'');
   const next=NEXT_STEP[st];
   return `<article class="ord-card st-${escapeHtml(st)}" data-key="${key}">
     <button type="button" class="ord-head" data-act="toggle" aria-expanded="${openOrders.has(o.firebaseKey)}">
       <span class="ord-time">${escapeHtml(time)}</span>
-      <span class="ord-who"><b>${escapeHtml(name)}</b><small>#${escapeHtml(code)}</small></span>
+      <span class="ord-who"><b>${escapeHtml(name)}${phone?` <bdi dir="ltr">(${escapeHtml(phone)})</bdi>`:''}</b><small>#${escapeHtml(code)}</small></span>
       <span class="ord-pill">${escapeHtml(ORDER_STATUS[st]||st)}</span>
       <span class="ord-total">${escapeHtml(fmtDZ(o.total||o.price||''))}</span>
       <span class="ord-summary">${escapeHtml(summary)}</span>
       ${o.notes?`<span class="ord-note">📝 ${escapeHtml(o.notes)}</span>`:''}
     </button>
-    ${(next||phone)?`<div class="ord-quick">${next?`<button type="button" class="ord-next" data-act="next" data-next="${next[0]}">${next[1]}</button>`:''}${phone?`<a class="ord-qbtn" href="tel:${escapeHtml(phone)}" aria-label="اتصال">📞</a>`:''}${wa?`<a class="ord-qbtn wa" target="_blank" rel="noopener" href="${wa}" aria-label="واتساب">💬</a>`:''}</div>`:''}
+    ${(next||phone)?`<div class="ord-quick">${next?`<button type="button" class="ord-next" data-act="next" data-next="${next[0]}">${next[1]}</button>`:''}${phone?`<a class="ord-qbtn" href="tel:${escapeHtml(phone)}" aria-label="اتصال">📞</a>`:''}${wa?`<a class="ord-qbtn wa" target="_blank" rel="noopener" href="${wa}" aria-label="واتساب">💬</a>`:''}${next?'<button type="button" class="ord-btn danger" data-act="cancel">إلغاء الطلب</button>':''}</div>`:''}
     <div class="ord-body" ${openOrders.has(o.firebaseKey)?'':'hidden'}>
       ${mc?`<div class="ord-location-actions">
         <a class="ord-location-btn map" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(mc[1]+','+mc[2])}">
@@ -2433,6 +2433,11 @@ function renderOrders(){
     } else if(b.dataset.act==='next'){
       const key=b.closest('.ord-card').dataset.key; b.disabled=true;
       updateOrderStatus(key,b.dataset.next).then(()=>showToast('تم تحديث حالة الطلب','success')).catch(()=>{ b.disabled=false; showToast('تعذر تحديث الحالة','error'); });
+    } else if(b.dataset.act==='cancel'){
+      const key=b.closest('.ord-card').dataset.key;
+      showConfirm('إلغاء الطلب','هل تريد إلغاء هذا الطلب؟',()=>{
+        updateOrderStatus(key,'cancelled').then(()=>showToast('تم إلغاء الطلب','info')).catch(()=>showToast('تعذر إلغاء الطلب','error'));
+      },'نعم، ألغِ الطلب');
     } else if(b.dataset.act==='del'){
       const key=b.closest('.ord-card').dataset.key;
       showConfirm('حذف الطلب','هل تريد حذف هذا الطلب نهائياً؟',()=>{
@@ -3436,7 +3441,8 @@ async function handleSave(){
 }
 
 /* CONFIRM DELETE */
-function showConfirm(title,msg,onConfirm){
+function showConfirm(title,msg,onConfirm,okText){
+  document.getElementById('confirmOkBtn').textContent=okText||'نعم، احذف';
   document.getElementById('confirmTitle').textContent=title;
   document.getElementById('confirmMsg').textContent=msg;
   document.getElementById('confirmOkBtn').onclick=()=>{closeConfirm();onConfirm();};
