@@ -712,5 +712,15 @@ html body #tcSteps .tv-step b{font-size:calc(1.35rem * var(--fs-scale,1))!import
 html body #tcSteps .tv-step span{font-size:calc(1.05rem * var(--fs-scale,1))!important}
 @media(min-width:769px){html body #tcSteps#tcSteps{width:46%!important;max-width:520px!important;margin-right:auto!important;margin-left:max(24px,calc((100% - 1120px)/2))!important}}
 </style>
+<style id="tc-mobile-scroll-fix">
+@media(max-width:768px){
+html body #hero#hero.book-page-active{height:calc(100dvh / var(--pg-zoom,1) - 60px)!important;max-height:calc(100dvh / var(--pg-zoom,1) - 60px)!important;overflow-y:auto!important;overflow-x:hidden!important;touch-action:pan-y;-webkit-overflow-scrolling:touch}
+html body #hero#hero.book-page-active>*{flex-shrink:0!important}
+}
+</style>
+<style id="tc-preloader-blur">
+html body #preloader.preloader{background:rgba(255,252,246,.35)!important;-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+html[data-theme=dark] body #preloader.preloader,html body.dark-mode #preloader.preloader{background:rgba(10,15,10,.45)!important}
+</style>
 </body>
 </html>
