@@ -305,7 +305,7 @@
                 </div>
             </section>
 
-            <section class="tv-sec tv-reveal" aria-labelledby="tvStepsH">
+            <section class="tv-sec tv-reveal" id="tcSteps" aria-labelledby="tvStepsH">
                 <div class="tv-h"><h2 id="tvStepsH">كيف تطلب؟</h2></div>
                 <div class="tv-steps">
                     <div class="tv-step"><i class="fas fa-utensils" aria-hidden="true"></i><b>اختر</b><span>طبقك من القائمة</span></div>
@@ -703,5 +703,14 @@ st.textContent=open?'مفتوح':'مغلق';st.className='tc-state '+(open?'is-o
 btn.addEventListener('click',e=>{if(btn.classList.contains('is-off')){e.preventDefault();e.stopImmediatePropagation()}},true);
 new MutationObserver(sync).observe(sign,{attributes:true,attributeFilter:['data-state']});sync()})();
 </script>
+<style id="tc-home-layout">
+html body #tvCatsSec .tv-h{justify-content:center!important;text-align:center}
+html body #tvCatsSec #tvCats{justify-content:safe center!important}
+html body #tcSteps .tv-steps{display:flex!important;flex-direction:column!important;gap:16px}
+html body #tcSteps .tv-step{width:100%!important;box-sizing:border-box;padding:28px 20px!important}
+html body #tcSteps .tv-step b{font-size:calc(1.35rem * var(--fs-scale,1))!important}
+html body #tcSteps .tv-step span{font-size:calc(1.05rem * var(--fs-scale,1))!important}
+@media(min-width:769px){html body #tcSteps#tcSteps{width:46%!important;max-width:520px!important;margin-right:auto!important;margin-left:max(24px,calc((100% - 1120px)/2))!important}}
+</style>
 </body>
 </html>
