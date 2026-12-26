@@ -305,7 +305,7 @@
                 </div>
             </section>
 
-            <section class="tv-sec tv-reveal" id="tcSteps" aria-labelledby="tvStepsH">
+            <section class="tv-sec tv-reveal" id="tcSteps" aria-labelledby="tvStepsH"><img class="tc-burger" src="assets/burger.png" alt="برغر" loading="lazy">
                 <div class="tv-h"><h2 id="tvStepsH">كيف تطلب؟</h2></div>
                 <div class="tv-steps">
                     <div class="tv-step"><i class="fas fa-utensils" aria-hidden="true"></i><b>اختر</b><span>طبقك من القائمة</span></div>
@@ -726,6 +726,19 @@ html body #hero#hero .tc-menu-btn .tp-ripple{background:rgba(0,91,86,.25)}
 (()=>{const b=document.querySelector('#hero .tc-menu-btn');if(!b)return;b.setAttribute('data-tc-press','');let busy=false;
 b.addEventListener('click',e=>{e.preventDefault();e.stopImmediatePropagation();if(busy)return;busy=true;b.classList.add('tp-pressed');
 setTimeout(()=>{b.classList.remove('tp-pressed');busy=false;window.tcShowBookPage?window.tcShowBookPage('menu'):location.hash='menu'},230)},true)})();
+</script>
+<style id="tc-steps-burger">
+html body #tcSteps .tc-burger{display:none}
+@media(min-width:769px){
+html body #tcSteps#tcSteps{margin-left:var(--tc-steps-ml,0px)!important;margin-right:auto!important;position:relative}
+html body #tcSteps .tc-burger{display:block;position:absolute;left:calc(100% + 48px);top:50%;transform:translateY(-50%);width:min(560px,calc(100vw - 100% - 140px));height:auto;pointer-events:none}
+}
+</style>
+<script>
+(()=>{const sec=document.getElementById('tcSteps'),logo=document.querySelector('#mobileTopBar .tacova-header-logo img');if(!sec||!logo)return;
+const align=(k)=>{const n=typeof k==='number'?k:0;if(innerWidth<=768||!sec.offsetWidth)return;const l=[...document.querySelectorAll('#mobileTopBar .tacova-header-logo img')].find(i=>i.offsetWidth);if(!l)return;
+const d=l.getBoundingClientRect().left-sec.getBoundingClientRect().left;if(Math.abs(d)>1){sec.style.setProperty('--tc-steps-ml',(parseFloat(getComputedStyle(sec).marginLeft)+d)+'px');if(n<6)requestAnimationFrame(()=>align(n+1))}};
+new ResizeObserver(align).observe(sec);addEventListener('resize',align);addEventListener('load',align);document.querySelectorAll('#mobileTopBar img').forEach(i=>i.addEventListener('load',align))})();
 </script>
 </body>
 </html>
