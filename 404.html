@@ -8,7 +8,10 @@
   // Preserve sections when a missing route is opened on any deployment path.
   (function () {
     var hash = location.hash || '';
-    location.replace('./index.html' + hash);
+    var base = /\.github\.io$/.test(location.hostname) ? '/' + location.pathname.split('/')[1] + '/' : '/';
+    var target = base.replace('//', '/') + 'index.html';
+    // منع حلقة إعادة التحميل إذا كانت صفحة الهدف نفسها غير موجودة
+    if (location.pathname !== target) location.replace(target + hash);
   })();
 </script>
 </head>
@@ -16,7 +19,9 @@
 <h2>الصفحة غير موجودة</h2>
 <p>الرابط المطلوب:</p>
 <p id="u" dir="ltr" style="word-break:break-all;background:#eee;padding:10px"></p>
-<p><a href="./index.html">العودة للصفحة الرئيسية</a></p>
-<script>document.getElementById('u').textContent = location.href;</script>
+<p><a href="/">العودة للصفحة الرئيسية</a></p>
+<script>document.getElementById('u').textContent = location.href;
+var home = /\.github\.io$/.test(location.hostname) ? '/' + location.pathname.split('/')[1] + '/' : '/';
+document.querySelector('a').href = home.replace('//', '/') + 'index.html';</script>
 </body>
 </html>
